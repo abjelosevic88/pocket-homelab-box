@@ -274,16 +274,16 @@
     "pocket-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1795816183,
-        "narHash": "sha256-wnVUeNvC9GxbPxJvxe4APynG/MsKORy1L5hZ1Ji9ckc=",
+        "lastModified": 1795869412,
+        "narHash": "sha256-KbuIdX3PxzLRdIPV+D00ae7yN4JfetKEBAqpFIkU2wI=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-core",
-        "rev": "0bd999a066813b41d6b0fc9de5a57033fd494147",
+        "rev": "ddb6de28b8b6599b8c08a6b21938f937d955e3e2",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.50.0",
+        "ref": "v0.50.1",
         "repo": "pocket-homelab-core",
         "type": "github"
       }
