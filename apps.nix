@@ -25,7 +25,7 @@ in
     title = "Pocket Core";
     pname = "pocket-core";
     input = "pocket-core";
-    version = "0.50.2";
+    version = "0.51.1";
     port = 8179;
     vendorHash = "sha256-6eP3HAAkjGAUedy6rUnJUPYrS31G1RrM/IE4hI+BNh8=";
     npmDepsHash = "sha256-B6hwAJzFxJG6iSPCb/vrsQrF8lzORM95hK7vslmlGm0=";
@@ -35,7 +35,7 @@ in
     title = "Pocket AI";
     pname = "pocket-ai";
     input = "pocket-ai";
-    version = "0.130.1";
+    version = "0.131.0";
     port = 8195;
     vendorHash = "sha256-qsq7k2qe0L8Jd9yPqJUn5DDjb5+MKE6vxVHzrgJjkJw=";
     npmDepsHash = "sha256-Ec6TFzNOyDaPrpcaUpLi5OMusbth/qK3LLDEE+V92jw=";
@@ -49,9 +49,9 @@ in
     title = "Pocket Alerts";
     pname = "pocket-alerts";
     input = "pocket-alerts";
-    version = "0.5.0";
+    version = "0.5.1";
     port = 8217;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-ByG3ObAdzn1nubshD5cW9qHdhnvuVKnEM9w3YQ6jG5A=";
     npmDepsHash = "sha256-AzYQcVW6vaXzAYwgmfjaUJjjslwFHpUjiPxeDlc1J2Y=";
   };
 
@@ -71,9 +71,9 @@ in
     title = "Pocket Backups";
     pname = "pocket-backups";
     input = "pocket-backups";
-    version = "0.4.0";
+    version = "0.5.0";
     port = 8203;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-ByG3ObAdzn1nubshD5cW9qHdhnvuVKnEM9w3YQ6jG5A=";
     npmDepsHash = "sha256-DI6E1+kxNnZUlzVq9GoiiE762aaX6wvXztJ7BZXAU/U=";
     # Backs up the whole box, so it runs as root and can read everything.
     runtime = pkgs: with pkgs; [ restic rclone openssh util-linux gnutar ];
@@ -137,9 +137,9 @@ in
     title = "Pocket Calendar";
     pname = "pocket-calendar";
     input = "pocket-calendar";
-    version = "0.9.0";
+    version = "0.9.1";
     port = 8190;
-    vendorHash = "sha256-Bfjk8G1vPnfpsSionNSgHGJ1mH4GK4PFTqniAW/W8+o=";
+    vendorHash = "sha256-4sJtL+7Swd1H5A7WUGZCCjn355xyR6JlkRFZuwbZmLk=";
     npmDepsHash = "sha256-1z9sg27zun7MmuqajpA5zCRCgh++G/vjIC+cLvU4an4=";
   };
 
@@ -189,9 +189,9 @@ in
     title = "Pocket Contacts";
     pname = "pocket-contacts";
     input = "pocket-contacts";
-    version = "0.9.0";
+    version = "1.0.2";
     port = 8191;
-    vendorHash = "sha256-YGLtr7JvCxG0GP3jMrUF+k7m/iGI/uPjZecgfkp6Z7Q=";
+    vendorHash = "sha256-29/TH4yh3sj/He2bjzCCpgcVpUXnwscoag9QAWYWgGU=";
     npmDepsHash = "sha256-ftYKsNBA4mWf3tCEYocLfSQ3vnJUH2C5kgtJ/yiLMcw=";
   };
 
@@ -222,9 +222,9 @@ in
     title = "Pocket Day";
     pname = "pocket-day";
     input = "pocket-day";
-    version = "0.51.1";
+    version = "0.52.1";
     port = 8177;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-GXBvoE/Eez1jh1M+O3TqyVPsRgwX6rXwXV/ssmSNjJg=";
     npmDepsHash = "sha256-07TBbsJyyXCVTdl+037o3Uop2Be/yswTrRL/PDF92v8=";
   };
 
@@ -242,9 +242,9 @@ in
     title = "Pocket Documents";
     pname = "pocket-documents";
     input = "pocket-documents";
-    version = "0.10.0";
+    version = "0.10.1";
     port = 8183;
-    vendorHash = "sha256-aByEEssa2Z/TJ/R8wZEpxj5nYN/CUrKjN1UJdT+cCM0=";
+    vendorHash = "sha256-7wuVJ+lBrRTGraeuNmfLe/9ySkluO35tXF8yWuMDtB0=";
     npmDepsHash = "sha256-bAN4gWs7NUhmkC9leL3IqSIHxMIEORJnftivZ+g/8rk=";
     runtime = pkgs: with pkgs; [
       (ocrmypdf.override { tesseract = tesseract.override { enableLanguages = ocrLanguages; }; })
@@ -289,9 +289,9 @@ in
     title = "Pocket Files";
     pname = "pocket-files";
     input = "pocket-files";
-    version = "0.15.0";
+    version = "0.15.1";
     port = 8187;
-    vendorHash = "sha256-/70kSgJogAnxnBs+enC6MYiIOJrXwpS71ulufphIx8A=";
+    vendorHash = "sha256-5IUcaj7MXGiLuSQg/vNaZr/VaJHolb58QxnnpUPR7Ak=";
     npmDepsHash = "sha256-3X9Vyi6iZSLpDVksIdv2YEZBP4hzRGW53eTY+jQdtvY=";
   };
 
@@ -382,9 +382,9 @@ in
     title = "Pocket Habits";
     pname = "pocket-habits";
     input = "pocket-habits";
-    version = "0.6.0";
+    version = "0.6.1";
     port = 8169;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-ByG3ObAdzn1nubshD5cW9qHdhnvuVKnEM9w3YQ6jG5A=";
     npmDepsHash = "sha256-dPXEr/BzsmcLbICFgR3hHiG1/dOZ5WQmyfEMUviyUCw=";
   };
 
@@ -392,9 +392,9 @@ in
     title = "Pocket Health";
     pname = "pocket-health";
     input = "pocket-health";
-    version = "0.8.0";
+    version = "0.8.1";
     port = 8199;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-ByG3ObAdzn1nubshD5cW9qHdhnvuVKnEM9w3YQ6jG5A=";
     npmDepsHash = "sha256-3PqYDUqWiVuCtIewmMp/Zhx3aK1d+Sn+hkoPgkLY1fA=";
   };
 
@@ -422,9 +422,9 @@ in
     title = "Pocket Hub";
     pname = "pocket-hub";
     input = "pocket-hub";
-    version = "0.9.0";
+    version = "0.10.1";
     port = 8185;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-GXBvoE/Eez1jh1M+O3TqyVPsRgwX6rXwXV/ssmSNjJg=";
     npmDepsHash = "sha256-QBq7YjC5hiKoyyXKvTq1sEh3dvqwpoV3i+1WmKIOD4Q=";
   };
 
@@ -539,9 +539,9 @@ in
     title = "Pocket Mail";
     pname = "pocket-mail";
     input = "pocket-mail";
-    version = "0.5.0";
+    version = "0.5.1";
     port = 8208;
-    vendorHash = "sha256-RxwklxvSnDMI3CEC+fD2Ru2FBfYIPyLqmbPCF3koOmE=";
+    vendorHash = "sha256-Jm8ruOiTklCgYa/ufa3poq3oeKjWY98UyeLFHjt6ago=";
     npmDepsHash = "sha256-EF7X8qk+fReog1pzFKCgFN56Ud0bDVmN8DlH0Z73gso=";
   };
 
@@ -569,9 +569,9 @@ in
     title = "Pocket Money";
     pname = "pocket-money";
     input = "pocket-money";
-    version = "0.24.0";
+    version = "0.24.2";
     port = 8178;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-ByG3ObAdzn1nubshD5cW9qHdhnvuVKnEM9w3YQ6jG5A=";
     npmDepsHash = "sha256-awNiiTvNpyDytlZ4g+VNpztQhCgtgElyoNui1QrLMXk=";
   };
 
@@ -610,9 +610,9 @@ in
     title = "Pocket Music";
     pname = "pocket-music";
     input = "pocket-music";
-    version = "0.10.0";
+    version = "0.10.1";
     port = 8200;
-    vendorHash = "sha256-lxSDO0ISJJmV+cQ3unwjtXgSBom4hIj1dWRo2k03Yw8=";
+    vendorHash = "sha256-1BTKC6Z0aHZ7StWNlHWw6z/amQDO24MnuNl/p1ffxXI=";
     npmDepsHash = "sha256-ZRQ75xHYUhYmBsS6/mR635qNTdXgdpDMKQiHuzOy3nU=";
     environment = { MUSIC_DIR = "/srv/media/music"; };
     media = "rw";
@@ -634,9 +634,9 @@ in
     title = "Pocket Notes";
     pname = "pocket-notes";
     input = "pocket-notes";
-    version = "0.17.0";
+    version = "0.17.2";
     port = 8182;
-    vendorHash = "sha256-isCL1CyTMBsEWl5e5FhUg3RY9DVkZp1a6auB5HeeH2w=";
+    vendorHash = "sha256-NkjIMRWYo5OpaLR8gQK7uOVu/8IjnZFK68X4qWHIthI=";
     npmDepsHash = "sha256-/5yuEn1YUPoCpoqPQO6hr967U6I7PhjDU4QXEu+IH6Y=";
   };
 
@@ -694,9 +694,9 @@ in
     title = "Pocket Photos";
     pname = "pocket-photos";
     input = "pocket-photos";
-    version = "0.8.0";
+    version = "0.8.1";
     port = 8194;
-    vendorHash = "sha256-s/hmV0TjNCycxSZ6mYuNRI2pwSmDxAPKXKYkt4T1lJg=";
+    vendorHash = "sha256-dN3KcdnAcjPoAw/irZG0GcPzAk8jVI/QKyqs/1usBF8=";
     npmDepsHash = "sha256-rM3J3T1WLldCd4Iqw3ZmhtErzFkIob0/CwIu1tC8uJo=";
     runtime = pkgs: [ pkgs.ffmpeg-headless ];
   };
@@ -859,9 +859,9 @@ in
     title = "Pocket Search";
     pname = "pocket-search";
     input = "pocket-search";
-    version = "0.25.0";
+    version = "0.25.1";
     port = 8225;
-    vendorHash = "sha256-jfzzYx9Y1mJQo9HUy4uWbBAOPUbTGJkt+Rw1xdYFSkg=";
+    vendorHash = "sha256-ohRGpgBo4vUQKwh5/4JILs+ESOi96qt0XXpVNbklO2I=";
     npmDepsHash = "sha256-P92MslwmlPt8N95dSjIZitFvWpSn8FTaNxltAMAEcEg=";
     # Results come from the box's own SearXNG on loopback (modules/services.nix).
     environment = { SEARXNG_URL = "http://127.0.0.1:8888"; };
@@ -964,9 +964,9 @@ in
     title = "Pocket Tasks";
     pname = "pocket-tasks";
     input = "pocket-tasks";
-    version = "0.8.0";
+    version = "0.8.2";
     port = 8184;
-    vendorHash = "sha256-RxyOtJQnPVGKUsk3w/SyB7HqI0UhlUpmb07unJ2q5q0=";
+    vendorHash = "sha256-ZjWV4YTWkHcUORyykJjh1okwRp5aR8wzKgeHUtzmMlE=";
     npmDepsHash = "sha256-Jd1WgUWEe7ZLmRLzrBVrHSvbqFDnZiLSOqVvA7v5/1w=";
   };
 
@@ -1017,9 +1017,9 @@ in
     title = "Pocket Vault";
     pname = "pocket-vault";
     input = "pocket-vault";
-    version = "0.2.0";
+    version = "0.2.2";
     port = 8271;
-    vendorHash = "sha256-HY3CeI+RSP45Zl0lBKf+pATaIvfG4hBUVoDgPzzFTCE=";
+    vendorHash = "sha256-eEQjtxgD4hj6C5bGxWI+2VDXV27EUX14I/jmvsW1wvk=";
     npmDepsHash = "sha256-RzTTNkDnnN9vHEF/RuJVepAZdXgIx2M9uM8WHC5Xhcw=";
   };
 
@@ -1060,9 +1060,9 @@ in
     title = "Pocket Watch";
     pname = "pocket-watch";
     input = "pocket-watch";
-    version = "0.9.0";
+    version = "0.9.1";
     port = 8201;
-    vendorHash = "sha256-TC5do0rtLIpUNxQRbcay2yS0LfHjJl4GA2ubINDGluk=";
+    vendorHash = "sha256-aPH39a8DwBpT6LiWRpSns05kAmeGZ28HUMsDDML7aH0=";
     npmDepsHash = "sha256-iJULF2fqzlRKJ7Q88yR2fb9L/GH5stsYJx0GYsm/RyI=";
   };
 
