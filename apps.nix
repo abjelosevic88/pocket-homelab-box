@@ -25,7 +25,7 @@ in
     title = "Pocket Core";
     pname = "pocket-core";
     input = "pocket-core";
-    version = "0.51.1";
+    version = "0.52.3";
     port = 8179;
     vendorHash = "sha256-6eP3HAAkjGAUedy6rUnJUPYrS31G1RrM/IE4hI+BNh8=";
     npmDepsHash = "sha256-B6hwAJzFxJG6iSPCb/vrsQrF8lzORM95hK7vslmlGm0=";
@@ -35,9 +35,9 @@ in
     title = "Pocket AI";
     pname = "pocket-ai";
     input = "pocket-ai";
-    version = "0.131.0";
+    version = "0.132.0";
     port = 8195;
-    vendorHash = "sha256-qsq7k2qe0L8Jd9yPqJUn5DDjb5+MKE6vxVHzrgJjkJw=";
+    vendorHash = "sha256-MqIrbveUzAcLNmkYkotSOt2e4AFPfozyHzoDsx8FDJo=";
     npmDepsHash = "sha256-Ec6TFzNOyDaPrpcaUpLi5OMusbth/qK3LLDEE+V92jw=";
     # Front-end for coding agents. Codex ships on the box; Claude Code is unfree, so add it yourself.
     # bubblewrap: everyone but the owner runs in a jail in their own folder (modules/ai-sandbox.nix).
@@ -242,9 +242,9 @@ in
     title = "Pocket Documents";
     pname = "pocket-documents";
     input = "pocket-documents";
-    version = "0.10.1";
+    version = "0.11.0";
     port = 8183;
-    vendorHash = "sha256-7wuVJ+lBrRTGraeuNmfLe/9ySkluO35tXF8yWuMDtB0=";
+    vendorHash = "sha256-otmFCnOdGbkyFzLSLAz6lRTY93olco181ISdm5EiUUU=";
     npmDepsHash = "sha256-bAN4gWs7NUhmkC9leL3IqSIHxMIEORJnftivZ+g/8rk=";
     runtime = pkgs: with pkgs; [
       (ocrmypdf.override { tesseract = tesseract.override { enableLanguages = ocrLanguages; }; })
@@ -289,9 +289,9 @@ in
     title = "Pocket Files";
     pname = "pocket-files";
     input = "pocket-files";
-    version = "0.15.1";
+    version = "0.16.0";
     port = 8187;
-    vendorHash = "sha256-5IUcaj7MXGiLuSQg/vNaZr/VaJHolb58QxnnpUPR7Ak=";
+    vendorHash = "sha256-xh41+xxg6C1Kar4z1KV0M1FrtT9RKu6jJWMBensrecY=";
     npmDepsHash = "sha256-3X9Vyi6iZSLpDVksIdv2YEZBP4hzRGW53eTY+jQdtvY=";
   };
 
@@ -362,7 +362,7 @@ in
     title = "Pocket Garage";
     pname = "pocket-garage";
     input = "pocket-garage";
-    version = "0.13.0";
+    version = "0.14.0";
     port = 8175;
     vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
     npmDepsHash = "sha256-m+QgxtEuG6iM2JSUYFspoAiyZGtS/0jm/LCWVGHarlQ=";
@@ -402,9 +402,9 @@ in
     title = "Pocket Home";
     pname = "pocket-home";
     input = "pocket-home";
-    version = "0.5.0";
+    version = "0.6.0";
     port = 8229;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-RyDbKVAf2dUbCIGxviRhyvMQ142UfQXkshBZnoLXolg=";
     npmDepsHash = "sha256-aGAl5wN6reOZxLLL9c2IRCaPLlh40i47pvyAT0/xlG0=";
   };
 
@@ -422,7 +422,7 @@ in
     title = "Pocket Hub";
     pname = "pocket-hub";
     input = "pocket-hub";
-    version = "0.10.1";
+    version = "0.11.1";
     port = 8185;
     vendorHash = "sha256-GXBvoE/Eez1jh1M+O3TqyVPsRgwX6rXwXV/ssmSNjJg=";
     npmDepsHash = "sha256-QBq7YjC5hiKoyyXKvTq1sEh3dvqwpoV3i+1WmKIOD4Q=";
@@ -634,9 +634,9 @@ in
     title = "Pocket Notes";
     pname = "pocket-notes";
     input = "pocket-notes";
-    version = "0.17.2";
+    version = "0.18.1";
     port = 8182;
-    vendorHash = "sha256-NkjIMRWYo5OpaLR8gQK7uOVu/8IjnZFK68X4qWHIthI=";
+    vendorHash = "sha256-xFx8uQzzqMElmY1lAiXpgC77jVlk4Hw3CSxzZ5ot5JI=";
     npmDepsHash = "sha256-/5yuEn1YUPoCpoqPQO6hr967U6I7PhjDU4QXEu+IH6Y=";
   };
 
@@ -674,9 +674,9 @@ in
     title = "Pocket Pets";
     pname = "pocket-pets";
     input = "pocket-pets";
-    version = "0.3.0";
+    version = "0.4.0";
     port = 8232;
-    vendorHash = "sha256-kvQi8Uxr+rcQc3M2bo+7+hO2NKUh//+P6nti8ln1Y8Q=";
+    vendorHash = "sha256-RyDbKVAf2dUbCIGxviRhyvMQ142UfQXkshBZnoLXolg=";
     npmDepsHash = "sha256-JcBLYNm42iT6skz1Tf8q1RjGJS9T1L2C6AspL5yl+Ig=";
   };
 
@@ -694,9 +694,9 @@ in
     title = "Pocket Photos";
     pname = "pocket-photos";
     input = "pocket-photos";
-    version = "0.8.1";
+    version = "0.9.0";
     port = 8194;
-    vendorHash = "sha256-dN3KcdnAcjPoAw/irZG0GcPzAk8jVI/QKyqs/1usBF8=";
+    vendorHash = "sha256-96AXdabeozC+ZCmPgMhoaFfjcoPWHIWIkwi9q4KqY20=";
     npmDepsHash = "sha256-rM3J3T1WLldCd4Iqw3ZmhtErzFkIob0/CwIu1tC8uJo=";
     runtime = pkgs: [ pkgs.ffmpeg-headless ];
   };
@@ -964,9 +964,9 @@ in
     title = "Pocket Tasks";
     pname = "pocket-tasks";
     input = "pocket-tasks";
-    version = "0.8.2";
+    version = "0.9.1";
     port = 8184;
-    vendorHash = "sha256-ZjWV4YTWkHcUORyykJjh1okwRp5aR8wzKgeHUtzmMlE=";
+    vendorHash = "sha256-UI7V2Vqon/KdQSkW/+pActt3beLzFjTPUJUtneQ20Do=";
     npmDepsHash = "sha256-Jd1WgUWEe7ZLmRLzrBVrHSvbqFDnZiLSOqVvA7v5/1w=";
   };
 
@@ -1040,7 +1040,7 @@ in
     title = "Pocket Wallet";
     pname = "pocket-wallet";
     input = "pocket-wallet";
-    version = "0.3.0";
+    version = "0.4.0";
     port = 8238;
     vendorHash = "sha256-P8RkXjL9+gPtVcOhSbZziz63EC4zkK9DGS3B5KcPYuE=";
     npmDepsHash = "sha256-gdJGeC2/yKxASHODiVBa2hQOHTSXunt83FfF52OcnEo=";
