@@ -19,16 +19,16 @@
     "pocket-ai": {
       "flake": false,
       "locked": {
-        "lastModified": 1795957550,
-        "narHash": "sha256-KqIWbrZSCMUPxSjrD8sB8knvaYspaYqS2V0w7NfH9Dk=",
+        "lastModified": 1796132075,
+        "narHash": "sha256-KZywEtr6C30IWm9sz+x9T1JSWKGDDv7kGeTQgKwngGI=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-ai",
-        "rev": "fef0abeee93c951825b761621c7503cf3b510a2e",
+        "rev": "e29a37d83e202089220c948cdab70702d074e8b4",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.132.0",
+        "ref": "v0.137.1",
         "repo": "pocket-homelab-ai",
         "type": "github"
       }
@@ -427,16 +427,16 @@
     "pocket-files": {
       "flake": false,
       "locked": {
-        "lastModified": 1795907310,
-        "narHash": "sha256-61icxiIdYzLiOBFunoIiW1XP3DcBagAPbab2N6GnfRs=",
+        "lastModified": 1796036362,
+        "narHash": "sha256-PaSWbk5wn1836qQrfdda3y3ymqfSzwa5mNscqQ8394g=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-files",
-        "rev": "09ae5de78ddc3322caef082755b085b69ad8ef2f",
+        "rev": "d8e4c4e50b042a1ad76cce7e194eadc59050250b",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.16.0",
+        "ref": "v0.17.0",
         "repo": "pocket-homelab-files",
         "type": "github"
       }
@@ -563,16 +563,16 @@
     "pocket-guitar": {
       "flake": false,
       "locked": {
-        "lastModified": 1795789341,
-        "narHash": "sha256-aYsXtO8UHK+XpGrvzEgpi3u2mJ7IC1BLzv4WqrJXjRI=",
+        "lastModified": 1796037545,
+        "narHash": "sha256-kC3FhHpDxqOT0qPMIVL7wLAbStxKYdRT7dxuV0tSitE=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-guitar",
-        "rev": "2383c1e0c1f13707eea0b1b5cf522c4e70a654d9",
+        "rev": "c267c2cc04c1fb4364162c523ae4651997bc7eef",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.8.0",
+        "ref": "v0.8.1",
         "repo": "pocket-homelab-guitar",
         "type": "github"
       }
