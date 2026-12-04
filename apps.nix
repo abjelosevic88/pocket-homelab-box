@@ -25,7 +25,7 @@ in
     title = "Pocket Core";
     pname = "pocket-core";
     input = "pocket-core";
-    version = "0.58.0";
+    version = "0.60.2";
     port = 8179;
     vendorHash = "sha256-6eP3HAAkjGAUedy6rUnJUPYrS31G1RrM/IE4hI+BNh8=";
     npmDepsHash = "sha256-B6hwAJzFxJG6iSPCb/vrsQrF8lzORM95hK7vslmlGm0=";
@@ -35,9 +35,9 @@ in
     title = "Pocket AI";
     pname = "pocket-ai";
     input = "pocket-ai";
-    version = "0.145.2";
+    version = "0.145.4";
     port = 8195;
-    vendorHash = "sha256-fq6akiw0iLaEFzOVdn/2a2XkLp+AdmnbJgzx7icD2Rc=";
+    vendorHash = "sha256-DiCYqIwWEGLHC9Yp4lUnP+n61WGmkcEa77H/GWtMDYY=";
     npmDepsHash = "sha256-Ec6TFzNOyDaPrpcaUpLi5OMusbth/qK3LLDEE+V92jw=";
     # Front-end for coding agents. Codex ships on the box; Claude Code is unfree, so add it yourself.
     # bubblewrap: everyone but the owner runs in a jail in their own folder (modules/ai-sandbox.nix).
@@ -590,7 +590,7 @@ in
     title = "Pocket Move";
     pname = "pocket-move";
     input = "pocket-move";
-    version = "0.1.9";
+    version = "0.1.10";
     port = 8281;
     vendorHash = "sha256-SWWJgNoQ+3QPQOoMRK8YU0NNk0pRSOQbO3PL9I8vfG8=";
     npmDepsHash = "sha256-EF7X8qk+fReog1pzFKCgFN56Ud0bDVmN8DlH0Z73gso=";
@@ -746,7 +746,7 @@ in
     title = "Pocket Projects";
     pname = "pocket-projects";
     input = "pocket-projects";
-    version = "0.58.1";
+    version = "0.58.2";
     port = 8196;
     vendorHash = "sha256-wKmoCTySg/HSp0iPlKh0GVK8sgYxLxLxStttof3ER7k=";
     npmDepsHash = "sha256-4BkXWQ/ye82pdmw9IfumQ+jWT3CTXysxOpA6cI8hLRM=";
@@ -796,7 +796,7 @@ in
     title = "Pocket Remote";
     pname = "pocket-remote";
     input = "pocket-remote";
-    version = "0.6.4";
+    version = "0.6.5";
     port = 8259;
     vendorHash = "sha256-sM9UKgogmobyPm1w7i4QASJMNboi7o2J42SLC6ecHDE=";
     npmDepsHash = "sha256-C/eL2qrSr8IunXu5eLF6aYQQZWwjUx0Bxe5oWepwSPM=";
@@ -839,7 +839,7 @@ in
     title = "Pocket Review";
     pname = "pocket-review";
     input = "pocket-review";
-    version = "0.9.1";
+    version = "0.10.2";
     port = 8180;
     vendorHash = "sha256-y9X4eKnqeoZ9mvdqv0GTWrmgO1tFfjscZhi6iXK3sxE=";
     npmDepsHash = "sha256-R4VBjT/PtdtzLzOrxaY63Fg3qlIMO2qbjbxWTibAaY8=";
