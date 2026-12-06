@@ -35,7 +35,7 @@ in
     title = "Pocket AI";
     pname = "pocket-ai";
     input = "pocket-ai";
-    version = "0.145.4";
+    version = "0.145.8";
     port = 8195;
     vendorHash = "sha256-DiCYqIwWEGLHC9Yp4lUnP+n61WGmkcEa77H/GWtMDYY=";
     npmDepsHash = "sha256-Ec6TFzNOyDaPrpcaUpLi5OMusbth/qK3LLDEE+V92jw=";
@@ -634,7 +634,7 @@ in
     title = "Pocket Notes";
     pname = "pocket-notes";
     input = "pocket-notes";
-    version = "0.20.1";
+    version = "0.20.2";
     port = 8182;
     vendorHash = "sha256-rlh1ukOClacV/yCT0kKAGOWVr/x2GVp8cbLlcUfJgH8=";
     npmDepsHash = "sha256-/5yuEn1YUPoCpoqPQO6hr967U6I7PhjDU4QXEu+IH6Y=";
@@ -664,7 +664,7 @@ in
     title = "Pocket Parcels";
     pname = "pocket-parcels";
     input = "pocket-parcels";
-    version = "0.4.1";
+    version = "0.4.5";
     port = 8233;
     vendorHash = "sha256-pjNelF88tVG3z/FkyEKETMKdg9IPGUuqwB9/Mq4XdAU=";
     npmDepsHash = "sha256-nqlnAqSvsrPUsyzIGXBtsZWodsseTR+Wyidmt+mMyxo=";

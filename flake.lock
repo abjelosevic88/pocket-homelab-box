@@ -19,16 +19,16 @@
     "pocket-ai": {
       "flake": false,
       "locked": {
-        "lastModified": 1796299874,
-        "narHash": "sha256-do7YvvFOB6bp4fYS05HGHqHor2cfwXQAJIecIp1KkVw=",
+        "lastModified": 1796508846,
+        "narHash": "sha256-HhrOhJBg82alRzLBPkvIdRowyWie2EkiMIdBcmWnS6U=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-ai",
-        "rev": "80b7dec728d9356109f35509ec9c142e13ee242e",
+        "rev": "a39342faa7ccd2408affdfc54f159dd9173e5419",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.145.4",
+        "ref": "v0.145.8",
         "repo": "pocket-homelab-ai",
         "type": "github"
       }
@@ -988,16 +988,16 @@
     "pocket-notes": {
       "flake": false,
       "locked": {
-        "lastModified": 1796219816,
-        "narHash": "sha256-QPywV5XnGdxL1XUcWDrRWTG4qPM3+oB3ixOTuM/9qHk=",
+        "lastModified": 1796506497,
+        "narHash": "sha256-k9vZ/AJBL8/sbn/unysOvzdQgAkTXZ6HznPDwprl3ww=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-notes",
-        "rev": "a2bf60921f79d2a7503a316ef2c3288b5c17f6ba",
+        "rev": "6bdb34a42ee56947f7a77b2f0466bcd57dbe3623",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.20.1",
+        "ref": "v0.20.2",
         "repo": "pocket-homelab-notes",
         "type": "github"
       }
@@ -1039,16 +1039,16 @@
     "pocket-parcels": {
       "flake": false,
       "locked": {
-        "lastModified": 1796220583,
-        "narHash": "sha256-WZX9AB8DjMPYRoo7S+cOZL4G1tv7HDgTAq/jI0sb7iQ=",
+        "lastModified": 1796537689,
+        "narHash": "sha256-i+nOlcePO9Ben4MVJhmI97hpESGtbR0XLXlnoLi3FH0=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-parcels",
-        "rev": "abc3f9e6a6c68474f55bb9e164bf4894d881e186",
+        "rev": "51798bab3b714153855a40817a6a47abaeffe6fd",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.4.1",
+        "ref": "v0.4.5",
         "repo": "pocket-homelab-parcels",
         "type": "github"
       }
