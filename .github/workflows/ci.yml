@@ -68,6 +68,13 @@ jobs:
           python3 scripts/bump-apps.py --summary "$RUNNER_TEMP/bump.md"
           if git diff --quiet; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; cat "$RUNNER_TEMP/bump.md" >> "$GITHUB_STEP_SUMMARY"; fi
 
+      - name: Evaluation checks (bundles, Pocket Photos' library driver for every apps.json choice)
+        if: env.BUMP != 'true' || steps.bump.outputs.changed == 'true'
+        run: |
+          nix build --print-build-logs --no-link \
+            .#checks.x86_64-linux.bundles \
+            .#checks.x86_64-linux.photos-drivers
+
       - name: Build both systems
         if: env.BUMP != 'true' || steps.bump.outputs.changed == 'true'
         run: |

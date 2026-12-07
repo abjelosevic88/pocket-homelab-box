@@ -61,6 +61,9 @@ in
         inherit (up) variant;
         # The apps this system carries (Pocket Core always).
         apps = lib.attrNames (lib.filterAttrs (slug: _: slug != "core") enabled);
+        # The apps.json options it was built with: pocket-box-apply rebuilds when the file's differ.
+        options = cfg.appOptions;
+        photos = { inherit (cfg.photos) driver immich; };
       };
       system.nixos.label = "pocket-box-${cfg.release.version}";
     }

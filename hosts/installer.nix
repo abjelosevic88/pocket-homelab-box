@@ -9,13 +9,25 @@
 # the list goes onto the disk as /var/lib/pocket-box/apps.json and the box starts with just those. The
 # full ISO carries every app; Pocket Box Lite (lite = true) carries Pocket Core and the base apps only and
 # downloads the rest on the first boot (it needs the internet then).
-{ config, lib, pkgs, modulesPath, boxSystem, boxSystemEncrypted, bundles, catalog, lite, ... }:
+#
+# With Pocket Photos it also asks where the photos live (`--photos native|immich|external`): the Pocket
+# library, Immich on this box or an Immich the owner already runs. The answer goes into apps.json's
+# options.photos; the full ISO carries the box built for each answer (photoSystems), so nothing is
+# rebuilt on the first boot.
+{ config, lib, pkgs, modulesPath, boxSystem, boxSystemEncrypted, bundles, catalog, lite, photoSystems, ... }:
 
 let
   appTitles = lib.mapAttrs (_: app: app.title) (lib.filterAttrs (slug: _: slug != "core") catalog);
   pickConfig = pkgs.writeText "pocket-pick-apps.json" (builtins.toJSON { inherit bundles; apps = appTitles; });
   pick-apps = pkgs.writers.writePython3 "pocket-pick-apps" { flakeIgnore = [ "E501" ]; } (builtins.readFile ./pick-apps.py);
   baseNames = lib.concatMapStringsSep ", " (slug: appTitles.${slug}) bundles.base;
+  # Per answer: the options for apps.json and, on the full ISO, the systems built with them.
+  photoCase = lib.concatStrings (lib.mapAttrsToList (choice: p: ''
+    ${choice})
+      photos_options=${lib.escapeShellArg p.options}
+      ${lib.optionalString (p ? system) "sys_plain=${p.system}; sys_enc=${p.systemEncrypted}"}
+      ;;
+  '') photoSystems);
   pocket-install = pkgs.writeShellApplication {
     name = "pocket-install";
     runtimeInputs = with pkgs; [ util-linux parted dosfstools e2fsprogs coreutils gnugrep gnused cryptsetup systemd qrencode jq config.system.build.nixos-install ];
@@ -28,6 +40,7 @@ let
       pick=""
       choose=no
       disk=""
+      photos=""
       while [ $# -gt 0 ]; do
         case "$1" in
           --no-encrypt) encrypt=no ;;
@@ -40,9 +53,13 @@ let
               choose=yes
             fi ;;
           --apps=*|--bundle=*|--bundles=*) pick="$pick ''${1#*=}" ;;
+          --photos) photos="''${2:-}"; [ $# -ge 2 ] && shift ;;
+          --photos=*) photos="''${1#*=}" ;;
           -h|--help)
-            echo "sudo pocket-install [disk] [bundles and apps, e.g. office media voice] [--pick] [--no-encrypt]"
+            echo "sudo pocket-install [disk] [bundles and apps, e.g. office media voice] [--pick] [--no-encrypt] [--photos native|immich|external]"
             echo "(--bundle office,media and --apps notes,tasks work too)"
+            echo "--photos: where Pocket Photos keeps the photos: native (the Pocket library, the default),"
+            echo "  immich (Immich on this box) or external (an Immich you already run)"
             echo "Without a choice (or with --pick, or --apps alone) it shows a checklist of every app."
             echo "Bundles:"; ${pick-apps} ${pickConfig} --menu
             exit 0 ;;
@@ -85,6 +102,39 @@ let
         echo "Apps: every Pocket app."
       fi
       echo
+
+      # Where Pocket Photos keeps the photos (only asked when Photos is among the apps).
+      case "$photos" in
+        "") ;;
+        native|pocket|library|pocket-library) photos=native ;;
+        immich|bundled|immich-bundled|box) photos=immich ;;
+        external|own|mine|immich-external) photos=external ;;
+        *) echo "--photos is native, immich or external (not $photos)." >&2; exit 1 ;;
+      esac
+      if [ -z "$apps" ] || printf '%s\n' "$apps" | grep -qx photos; then
+        if [ -z "$photos" ]; then
+          if [ -t 0 ] && ${pick-apps} ${pickConfig} --photos /tmp/pocket-photos; then
+            photos=$(cat /tmp/pocket-photos)
+          else
+            photos=native
+          fi
+        fi
+        case "$photos" in
+          native) echo "Photos: in the Pocket library (built in)." ;;
+          immich) echo "Photos: in Immich on this box." ;;
+          external) echo "Photos: in the Immich you already run (connect it in Pocket Photos)." ;;
+        esac
+        echo "You can switch later in Photos → Settings → Library."
+        echo
+      else
+        photos=""
+      fi
+      sys_plain=${boxSystem}
+      sys_enc=${boxSystemEncrypted}
+      photos_options=""
+      case "$photos" in
+        ${photoCase}
+      esac
 
       echo "Disks:"
       lsblk -d -e 7,11 -o NAME,SIZE,MODEL,TRAN
@@ -134,7 +184,7 @@ let
         esac
       }
       mkfs.fat -F 32 -n POCKET-BOOT "$(part 1)"
-      system=${boxSystem}
+      system=$sys_plain
       recovery=""
       if [ "$tpm" = yes ]; then
         # A throwaway key opens the volume while the installer sets it up, then makes way for the
@@ -168,7 +218,7 @@ let
         systemd-cryptenroll --unlock-key-file="$key" --tpm2-device=auto --tpm2-pcrs=7 --wipe-slot=password "$(part 2)"
         shred -u "$key"
         mkfs.ext4 -F -L pocket-root /dev/mapper/pocket-root
-        system=${boxSystemEncrypted}
+        system=$sys_enc
       else
         mkfs.ext4 -F -L pocket-root "$(part 2)"
       fi
@@ -183,10 +233,14 @@ let
 
       nixos-install --system "$system" --no-root-passwd --no-channel-copy
 
-      # The chosen apps (none listed = every app the release has).
-      if [ -n "$apps" ]; then
+      # The chosen apps (none listed = every app the release has) and the answers for them
+      # ({"apps": [...], "options": {"photos": {...}}}).
+      if [ -n "$apps" ] || [ -n "$photos_options" ]; then
         install -d -m 0700 /mnt/var/lib/pocket-box
-        printf '%s\n' "$apps" | jq -R . | jq -s '{apps: .}' > /mnt/var/lib/pocket-box/apps.json
+        doc='{}'
+        if [ -n "$apps" ]; then doc=$(printf '%s\n' "$apps" | jq -R . | jq -s '{apps: .}'); fi
+        if [ -n "$photos_options" ]; then doc=$(printf '%s' "$doc" | jq --argjson o "$photos_options" '.options = $o'); fi
+        printf '%s\n' "$doc" > /mnt/var/lib/pocket-box/apps.json
       fi
 
       umount -R /mnt
@@ -216,7 +270,8 @@ in
 
   image.baseName = lib.mkForce (if lite then "pocket-box-lite-installer" else "pocket-box-installer");
   isoImage.volumeID = "POCKET_BOX";
-  isoImage.storeContents = [ boxSystem boxSystemEncrypted ];
+  isoImage.storeContents = [ boxSystem boxSystemEncrypted ]
+    ++ lib.concatMap (p: lib.optionals (p ? system) [ p.system p.systemEncrypted ]) (lib.attrValues photoSystems);
 
   environment.systemPackages = [ pocket-install ];
 

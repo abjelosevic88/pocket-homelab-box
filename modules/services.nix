@@ -20,6 +20,13 @@
 # On first boot pocket-box-backends makes a box administrator and key in Jellyfin, Navidrome and
 # Immich and hands them to Pocket Core (SERVICES_FILE), whose connectors then give every person
 # their own account and key there, which Pocket Watch, Music and Photos use.
+#
+# Pocket Photos keeps its library where pocket.box.photos.driver says (LIBRARY_DRIVER): "native" (the
+# Pocket library, no Immich), "immich-bundled" (the Immich on this box) or "immich-external" (an Immich
+# the owner runs; also what every box before the choice existed is, with the Immich on the box). Immich
+# runs on the box while pocket.box.photos.immich (the Immich add-on) is on. Both come from apps.json's
+# options.photos (pocket.box.appOptions); Core's installer agent switches the add-on (modules/installer.py,
+# /v1/addon).
 { config, lib, pkgs, ... }:
 
 let
@@ -32,6 +39,16 @@ let
   ooPort = 8166;
   searxEnv = "/var/lib/pocket-box/searx.env";
   hasApp = slug: lib.elem slug box.apps;
+
+  # Pocket Photos' library (see the top): the choice in apps.json, anything unknown left out so a bad
+  # file never stops the box from building.
+  photoDrivers = [ "native" "immich-bundled" "immich-external" ];
+  photosChoice = box.appOptions.photos or { };
+  chosenDriver = let d = photosChoice.driver or null; in if lib.elem d photoDrivers then d else "immich-external";
+  chosenImmich = let v = photosChoice.immich or null; in if lib.isBool v then v else box.photos.driver != "native";
+  # What Photos is told: the box's Immich without the add-on is no Immich of the box's own, so Photos
+  # uses the people's own connections (or Core's) instead of failing to start for want of IMMICH_URL.
+  photosDriver = if box.photos.driver == "immich-bundled" && !cfg.immich.enable then "immich-external" else box.photos.driver;
 
   # The download services: keys made by the box, kept root-only in keysDir.
   keysDir = "/var/lib/pocket-box/media-keys";
@@ -186,11 +203,34 @@ let
     (builtins.readFile ./backends-bootstrap.py);
 in
 {
+  options.pocket.box.photos = {
+    driver = lib.mkOption {
+      type = lib.types.enum photoDrivers;
+      default = chosenDriver;
+      defaultText = lib.literalExpression ''config.pocket.box.appOptions.photos.driver or "immich-external"'';
+      description = ''
+        Where Pocket Photos keeps its library (its LIBRARY_DRIVER): "native" (the Pocket library, built in,
+        no Immich), "immich-bundled" (the Immich on this box) or "immich-external" (an Immich the owner
+        already runs). The default, "immich-external", keeps a box from before this choice as it was: the
+        box's Immich, with each person's key from Pocket Core.
+      '';
+    };
+    immich = lib.mkOption {
+      type = lib.types.bool;
+      default = chosenImmich;
+      defaultText = lib.literalExpression ''config.pocket.box.appOptions.photos.immich or (config.pocket.box.photos.driver != "native")'';
+      description = ''
+        The Immich add-on: Immich runs on the box for Pocket Photos. On with either Immich driver unless
+        apps.json says otherwise; on with "native" while a library moves to Immich.
+      '';
+    };
+  };
+
   options.pocket.box.services = {
     # Each only with the apps that use it, so a box with a few apps (Pocket Box Lite) stays small.
     jellyfin.enable = lib.mkOption { type = lib.types.bool; default = lib.any hasApp [ "watch" "subtitles" "requests" ]; defaultText = lib.literalExpression ''any of watch, subtitles, requests in config.pocket.box.apps''; description = "Jellyfin, for Pocket Watch."; };
     navidrome.enable = lib.mkOption { type = lib.types.bool; default = lib.any hasApp [ "music" "radio" "requests" ]; defaultText = lib.literalExpression ''any of music, radio, requests in config.pocket.box.apps''; description = "Navidrome, for Pocket Music."; };
-    immich.enable = lib.mkOption { type = lib.types.bool; default = hasApp "photos"; defaultText = lib.literalExpression ''lib.elem "photos" config.pocket.box.apps''; description = "Immich, for Pocket Photos."; };
+    immich.enable = lib.mkOption { type = lib.types.bool; default = hasApp "photos" && box.photos.immich; defaultText = lib.literalExpression ''lib.elem "photos" config.pocket.box.apps && config.pocket.box.photos.immich''; description = "Immich, for Pocket Photos (its add-on)."; };
     onlyoffice.enable = lib.mkOption { type = lib.types.bool; default = hasApp "office"; defaultText = lib.literalExpression ''lib.elem "office" config.pocket.box.apps''; description = "OnlyOffice Document Server, for Pocket Office."; };
     searxng.enable = lib.mkOption { type = lib.types.bool; default = hasApp "search"; defaultText = lib.literalExpression ''lib.elem "search" config.pocket.box.apps''; description = "SearXNG, the search engine behind Pocket Search."; };
     browser.enable = lib.mkOption { type = lib.types.bool; default = hasApp "lookout"; defaultText = lib.literalExpression ''lib.elem "lookout" config.pocket.box.apps''; description = "A headless Chromium for Pocket Lookout."; };
@@ -233,6 +273,9 @@ in
       systemd.services.pocket-core = {
         after = [ "pocket-box-backends.service" ];
         wants = [ "pocket-box-backends.service" ];
+        # Core reads SERVICES_FILE when it starts: a service added or removed (the Immich add-on) has
+        # it start again once pocket-box-backends has written the new list.
+        restartTriggers = [ bootstrapConfig ];
         environment.SERVICES_FILE = "%d/services.json";
         serviceConfig.LoadCredential = [ "services.json:${servicesFile}" ];
       };
@@ -300,12 +343,26 @@ in
       };
     })
 
+    (lib.mkIf (hasApp "photos") {
+      systemd.services.pocket-photos.environment.LIBRARY_DRIVER = photosDriver;
+    })
+
     (lib.mkIf cfg.immich.enable {
       services.immich = { enable = true; host = "127.0.0.1"; port = 2283; };
       pocket.box.sites.immich = 2283;
-      systemd.services.pocket-photos.environment = lib.mkIf (hasApp "photos") {
-        IMMICH_URL = localUrl 2283;
-        IMMICH_PUBLIC_URL = url.site "immich";
+      systemd.services.pocket-photos = lib.mkIf (hasApp "photos") {
+        environment = {
+          IMMICH_URL = localUrl 2283;
+          IMMICH_PUBLIC_URL = url.site "immich";
+        } // lib.optionalAttrs (box.photos.driver == "native") {
+          # The Pocket library with the Immich add-on on: a move to Immich is under way.
+          IMMICH_BUNDLED = "auto";
+        };
+        # pocket-box-backends makes Immich's administrator (for Pocket Core, which hands out everyone's
+        # key) before Photos looks at it, so Photos never takes a fresh Immich over as its own: with
+        # IMMICH_BUNDLED=auto (set above, or implied by LIBRARY_DRIVER=immich-bundled) it then stands
+        # aside and the keys come from Core, as on every box before the driver choice.
+        after = [ "pocket-box-backends.service" ];
       };
     })
 

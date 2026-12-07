@@ -4,6 +4,8 @@
   pocket-pick-apps CONFIG --lite "all"             → every app listed (Lite carries few, so "all" must be spelled out)
   pocket-pick-apps CONFIG --menu                   → the bundles, for the typed question
   pocket-pick-apps CONFIG --choose OUT [--lite]    → a checklist on the terminal; writes the words to OUT
+  pocket-pick-apps CONFIG --photos OUT             → where Pocket Photos keeps the photos; writes native,
+                                                     immich or external to OUT
 
 Words are bundle ids (bundles.json), "flagship" (Tier 1, the default), app slugs, "base" (nothing more) or "all". Unknown words fail with a
 message, so a typo never silently drops an app. Prints nothing for "all" (every app the release has: no
@@ -188,10 +190,102 @@ def choose(out, lite):
     return 0
 
 
+# Where Pocket Photos keeps the photos: the answer, its line and what it means. The first is the default.
+PHOTOS = [
+    ("native", "Pocket library (recommended)",
+     "Built in, no extra services. Back up phones with the Pocket Photos app or over WebDAV."),
+    ("immich", "Immich on this box",
+     "Uses more memory; brings Immich's faces, smart search and its own phone app."),
+    ("external", "Immich I already run",
+     "Pocket Photos uses an Immich server you have elsewhere."),
+]
+PHOTOS_TITLE = "Pocket Photos: where your photos live"
+PHOTOS_LATER = "You can switch later in Photos → Settings → Library."
+
+
+def photos_typed():
+    print()
+    print(PHOTOS_TITLE)
+    for n, (_, name, about) in enumerate(PHOTOS, 1):
+        print(f"  {n}. {name}: {about}")
+    print(PHOTOS_LATER)
+    while True:
+        try:
+            a = input("Which one (1, 2 or 3; Enter for 1)? ").strip().lower()
+        except EOFError:
+            return PHOTOS[0][0]
+        if a == "":
+            return PHOTOS[0][0]
+        if a.isdigit() and 1 <= int(a) <= len(PHOTOS):
+            return PHOTOS[int(a) - 1][0]
+        for key, name, _ in PHOTOS:
+            if a == key or name.lower().startswith(a):
+                return key
+
+
+def photos(out):
+    import curses
+    import os
+    import textwrap
+
+    os.environ.setdefault("ESCDELAY", "25")
+    state = {"cur": 0}
+
+    def ui(scr):
+        curses.curs_set(0)
+        if curses.has_colors():
+            curses.start_color()
+            curses.use_default_colors()
+            curses.init_pair(1, curses.COLOR_GREEN, -1)
+        while True:
+            scr.erase()
+            h, w = scr.getmaxyx()
+            scr.addnstr(0, 0, PHOTOS_TITLE, w - 1, curses.A_BOLD)
+            scr.addnstr(1, 0, "Up/Down choose   Enter: this one   Esc: type it instead", w - 1, curses.A_DIM)
+            y = 3
+            for i, (_, name, about) in enumerate(PHOTOS):
+                mark = "(*)" if i == state["cur"] else "( )"
+                attr = curses.A_REVERSE if i == state["cur"] else 0
+                if y < h - 1:
+                    scr.addnstr(y, 0, f"  {mark} {name}".ljust(w - 1), w - 1, attr)
+                y += 1
+                for line in textwrap.wrap(about, max(w - 9, 20)):
+                    if y < h - 1:
+                        scr.addnstr(y, 0, "        " + line, w - 1, curses.A_DIM)
+                    y += 1
+                y += 1
+            if y < h:
+                scr.addnstr(min(y, h - 1), 0, PHOTOS_LATER, w - 1, curses.color_pair(1))
+            scr.refresh()
+            k = scr.getch()
+            if k == curses.KEY_DOWN:
+                state["cur"] = min(state["cur"] + 1, len(PHOTOS) - 1)
+            elif k == curses.KEY_UP:
+                state["cur"] = max(state["cur"] - 1, 0)
+            elif k in (ord("1"), ord("2"), ord("3")):
+                state["cur"] = k - ord("1")
+            elif k in (10, 13, curses.KEY_ENTER):
+                return PHOTOS[state["cur"]][0]
+            elif k == 27:
+                return None
+
+    try:
+        answer = curses.wrapper(ui)
+    except curses.error:
+        answer = None
+    if answer is None:
+        answer = photos_typed()
+    with open(out, "w") as f:
+        f.write(answer + "\n")
+    return 0
+
+
 args = sys.argv[2:]
 if args == ["--menu"]:
     menu()
     sys.exit(0)
+if args[:1] == ["--photos"]:
+    sys.exit(photos(args[1]))
 if args[:1] == ["--choose"]:
     sys.exit(choose(args[1], "--lite" in args[2:]))
 lite = "--lite" in args

@@ -122,10 +122,27 @@
       liteApps = assert lib.assertMsg (unknown == [ ]) "bundles.json names apps apps.nix doesn't have: ${toString unknown}"; bundles.base;
       # The box with just these apps (Pocket Core always). What a box that chose its apps runs: the
       # update and Install (modules/updater.py) build it from the release with the box's own list.
-      boxSystem = { variant ? "box", apps }: self.nixosConfigurations.${variant}.extendModules {
+      # apps = null keeps every app; options are the per-app choices of apps.json ({"photos": {"driver":
+      # "native", "immich": false}}), read by the modules through pocket.box.appOptions.
+      boxSystem = { variant ? "box", apps ? null, options ? { } }: self.nixosConfigurations.${variant}.extendModules {
         # An app a later release no longer has is simply left out.
-        modules = [ { pocket.box.apps = lib.mkForce (lib.unique (lib.filter (slug: catalog ? ${slug} && slug != "core") apps)); } ];
+        modules = lib.optional (apps != null) { pocket.box.apps = lib.mkForce (lib.unique (lib.filter (slug: catalog ? ${slug} && slug != "core") apps)); }
+          ++ lib.optional (options != { }) { pocket.box.appOptions = options; };
       };
+      # Where Pocket Photos keeps its library, as pocket-install offers it (modules/services.nix):
+      # what goes into apps.json's options.photos for each answer.
+      photoChoices = {
+        native = { driver = "native"; immich = false; };
+        immich = { driver = "immich-bundled"; immich = true; };
+        external = { driver = "immich-external"; immich = false; };
+      };
+      # The full ISO carries the box built for each answer, so the choice needs no rebuild (nor the
+      # internet) on the first boot: apps.json's options then equal the ones the system was built with.
+      photoSystems = lib.mapAttrs (_: photos: let options = { inherit photos; }; in {
+        options = builtins.toJSON options;
+        system = (boxSystem { inherit options; }).config.system.build.toplevel;
+        systemEncrypted = (boxSystem { variant = "box-encrypted"; inherit options; }).config.system.build.toplevel;
+      }) photoChoices;
     in
     {
       # pkgs.pocket.<slug> for every app in apps.nix.
@@ -156,7 +173,7 @@
       };
 
       lib = {
-        inherit bundles boxSystem;
+        inherit bundles boxSystem photoChoices;
         boxToplevel = args: (boxSystem args).config.system.build.toplevel;
       };
 
@@ -189,7 +206,7 @@
           specialArgs = {
             boxSystem = self.nixosConfigurations.box.config.system.build.toplevel;
             boxSystemEncrypted = self.nixosConfigurations.box-encrypted.config.system.build.toplevel;
-            inherit bundles catalog;
+            inherit bundles catalog photoSystems;
             lite = false;
           };
           modules = [ ./hosts/installer.nix ];
@@ -203,6 +220,9 @@
             boxSystem = (boxSystem { apps = liteApps; }).config.system.build.toplevel;
             boxSystemEncrypted = (boxSystem { variant = "box-encrypted"; apps = liteApps; }).config.system.build.toplevel;
             inherit bundles catalog;
+            # Photos isn't among the base apps: it is downloaded on the first boot, built with the
+            # answer then (photoChoices, written into apps.json).
+            photoSystems = lib.mapAttrs (_: photos: { options = builtins.toJSON { inherit photos; }; }) photoChoices;
             lite = true;
           };
           modules = [ ./hosts/installer.nix ];
@@ -221,6 +241,9 @@
         engines = import ./tests/engines.nix { inherit self pkgs; };
         # Every bundle names apps the box has (bundles.json is read by pocket-install and the website).
         bundles = pkgs.runCommand "pocket-box-bundles" { } "echo ${toString liteApps} > $out";
+        # Pocket Photos' library driver and the Immich add-on for every answer apps.json can hold (an
+        # evaluation test: nix build .#checks.x86_64-linux.photos-drivers, or nix flake check).
+        photos-drivers = import ./tests/photos-drivers.nix { inherit self lib pkgs boxSystem photoChoices; };
       };
 
       apps.${system}.vm = {

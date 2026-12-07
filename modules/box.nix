@@ -166,6 +166,17 @@ in
       default = lib.attrNames catalog;
       description = "Which Pocket apps run on the box. Core always runs.";
     };
+
+    appOptions = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = { };
+      example = { photos = { driver = "native"; immich = false; }; };
+      description = ''
+        The per-app choices kept in /var/lib/pocket-box/apps.json under "options" (passed in by the
+        flake's lib.boxSystem). Each app's own options read their defaults from here, e.g.
+        pocket.box.photos.driver from options.photos.driver.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -217,7 +228,8 @@ in
             if [ ! -e "$d/.seeded" ]; then
               mkdir -p "$d"
               carried=" ${lib.concatStringsSep " " (lib.attrNames apps)} "
-              if [ -s "$sel" ]; then wanted=$(jq -r '.apps[]' "$sel"); else wanted=$carried; fi
+              # apps.json may carry only options (every app, but a choice made for one of them).
+              if [ -s "$sel" ] && jq -e '.apps | type == "array"' "$sel" >/dev/null; then wanted=$(jq -r '.apps[]' "$sel"); else wanted=$carried; fi
               for a in $wanted; do
                 case "$carried" in *" $a "*) touch "$d/$a" ;; esac
               done

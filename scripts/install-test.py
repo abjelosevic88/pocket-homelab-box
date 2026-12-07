@@ -89,7 +89,8 @@ if not boot_only:
   p = vm(["-cdrom", iso, "-boot", "order=d", "-nic", "user,model=virtio-net-pci"])
   expect(p, "nixos@nixos", 300); time.sleep(2)
   # Every app (no question about apps), so the second boot checks them all; Lite: only its base apps.
-  send(p, "sudo pocket-install --apps base vda\n" if lite else "sudo pocket-install --apps all vda\n")
+  # Photos with Immich on the box, so the media services and their accounts below are all there.
+  send(p, "sudo pocket-install --apps base vda\n" if lite else "sudo pocket-install --apps all --photos immich vda\n")
   expect(p, "Type the disk name again", 60)
   send(p, "vda\n")
   if use_tpm:

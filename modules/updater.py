@@ -11,9 +11,12 @@ that failed), auto-off (no nightly updates), manual (this run was asked for in S
 (an override of the release flake, for support and tests).
 
 A box that chose its apps keeps the list in /var/lib/pocket-box/apps.json ({"apps": [...]}); then the
-update builds exactly those (the flake's lib.boxToplevel) instead of every app. `--apply` adds the
-chosen apps this system doesn't carry yet, from this same release (its full revision in release.json),
-for Core's Install and the first boot of a Lite box; its progress goes to update/apply.log too.
+update builds exactly those (the flake's lib.boxToplevel) instead of every app. The same file may carry
+per-app choices ({"options": {"photos": {"driver": "native", "immich": false}}}, with or without "apps");
+they go into every build too. `--apply` adds the chosen apps this system doesn't carry yet, and rebuilds
+when the options differ from the ones this system was built with (Core's Immich add-on for Photos), from
+this same release (its full revision in release.json), for Core's Install and the first boot of a Lite
+box; its progress goes to update/apply.log too.
 """
 import fcntl
 import json
@@ -50,20 +53,42 @@ def write_status(result, message, **extra):
     print(result, "-", message, flush=True)
 
 
+def selection_doc():
+    """apps.json as a whole ({} when there is none); writers keep the keys they don't own."""
+    try:
+        doc = json.load(open(CONFIG["selection"]))
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def write_selection(doc):
+    tmp = CONFIG["selection"] + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(doc, f)
+    os.replace(tmp, CONFIG["selection"])
+
+
 def selection():
     """The apps this box chose, or None for "every app the release has"."""
-    try:
-        apps = json.load(open(CONFIG["selection"])).get("apps")
-    except (OSError, ValueError, AttributeError):
-        return None
+    apps = selection_doc().get("apps")
     return [a for a in apps if isinstance(a, str)] if isinstance(apps, list) else None
 
 
+def options():
+    """The per-app choices in apps.json (Photos' library driver and Immich add-on)."""
+    opts = selection_doc().get("options")
+    return opts if isinstance(opts, dict) else {}
+
+
 def build_args(flake):
-    if selection() is None:
+    if selection() is None and not options():
         return [f"{flake}#nixosConfigurations.{CONFIG['variant']}.config.system.build.toplevel"]
-    expr = (f'(builtins.getFlake "{flake}").lib.boxToplevel {{ variant = "{CONFIG["variant"]}"; '
-            f'apps = (builtins.fromJSON (builtins.readFile {CONFIG["selection"]})).apps; }}')
+    sel = CONFIG["selection"]
+    expr = (f'let s = builtins.fromJSON (builtins.readFile {sel}); in '
+            f'(builtins.getFlake "{flake}").lib.boxToplevel {{ variant = "{CONFIG["variant"]}"; '
+            f'apps = if builtins.isList (s.apps or null) then s.apps else null; '
+            f'options = if builtins.isAttrs (s.options or null) then s.options else {{ }}; }}')
     return ["--impure", "--expr", expr]
 
 
@@ -206,15 +231,25 @@ def uncached(args):
     return bool(re.search(r"/nix/store/[a-z0-9]{32}-(?!pocket-box)pocket-[a-z0-9-]+-\d[^/\s]*\.drv", built))
 
 
+def changes(want, had):
+    """In words, what a change of the apps.json options does (for the screen and Core)."""
+    w, h = want.get("photos") or {}, had.get("photos") or {}
+    if isinstance(w, dict) and isinstance(h, dict) and w.get("immich") != h.get("immich") and isinstance(w.get("immich"), bool):
+        return "Adding Immich for Pocket Photos" if w["immich"] else "Removing Immich from the box"
+    return "Changing the box's app settings"
+
+
 def apply():
     chosen = selection()
-    if chosen is None:
-        return 0
     cur = release("/run/current-system")
     have = set(cur.get("apps", []))
-    missing = [a for a in chosen if a not in have]
-    if not missing:
-        start_chosen([a for a in chosen if a in have])
+    missing = [a for a in chosen if a not in have] if chosen is not None else []
+    # The options this system was built with ({} for systems from before options existed).
+    had = cur.get("options") if isinstance(cur.get("options"), dict) else {}
+    want = options()
+    if not missing and want == had:
+        if chosen is not None:
+            start_chosen([a for a in chosen if a in have])
         return 0
     rev = cur.get("flake_rev", "")
     base = CONFIG["flake"]
@@ -228,8 +263,13 @@ def apply():
         return 1
     n = len(missing)
     some = f"{n} app{'s' if n > 1 else ''}"
-    say(f"Getting {some} for this box: {', '.join(missing)}")
-    progress("downloading", missing, f"Downloading {some} (a few minutes)")
+    if missing:
+        say(f"Getting {some} for this box: {', '.join(missing)}")
+        progress("downloading", missing, f"Downloading {some} (a few minutes)")
+    else:
+        what = changes(want, had)
+        say(f"{what}: downloading and switching the box over")
+        progress("downloading", missing, f"{what} (a few minutes)")
     try:
         if flake != base and not os.path.exists(path("flake")) and uncached(build_args(flake)):
             # This release's apps are gone from the cache: take the newest release instead, which also
@@ -255,13 +295,25 @@ def apply():
             switch(current)
         except (RuntimeError, subprocess.TimeoutExpired):
             pass
-        keep = [a for a in chosen if a not in missing]
-        with open(CONFIG["selection"] + ".tmp", "w") as f:
-            json.dump({"apps": keep}, f)
-        os.replace(CONFIG["selection"] + ".tmp", CONFIG["selection"])
-        progress("failed", missing, "The box did not come back cleanly with them, so it went back.")
+        # Back to what the running system has, so the next run doesn't try the same again.
+        doc = selection_doc()
+        if chosen is not None:
+            doc["apps"] = [a for a in chosen if a not in missing]
+        if want != had:
+            if had:
+                doc["options"] = had
+            else:
+                doc.pop("options", None)
+        write_selection(doc)
+        progress("failed", missing, "The box did not come back cleanly with them, so it went back." if missing
+                 else "The box did not come back cleanly after the change, so it went back.")
         return 1
-    start_chosen(chosen)
+    if chosen is not None:
+        start_chosen(chosen)
+    if not missing:
+        say("Done: the box switched over")
+        progress("done", missing, "Done: the box switched over")
+        return 0
     # Count them coming up, for the screen and Core.
     deadline = time.time() + 600
     while True:

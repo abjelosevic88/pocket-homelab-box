@@ -158,6 +158,19 @@ Nobody has to open these services' setup screens:
 
 Pocket Office and OnlyOffice share a JWT secret that is generated on the first boot, and so is SearXNG's secret key.
 
+**Where Pocket Photos keeps the photos** (`pocket.box.photos`, Photos' `LIBRARY_DRIVER`):
+
+| `pocket.box.photos.driver` | What it is | Immich on the box |
+|---|---|---|
+| `native` | The Pocket library: built in, no extra services; phones back up through the Pocket Photos app or WebDAV | no |
+| `immich-bundled` | Immich on this box (more memory; Immich's faces, smart search and phone app) | yes |
+| `immich-external` | An Immich the owner already runs; with the add-on on, the box's own Immich as before | as `immich` says |
+
+- **Defaults:** both come from `/var/lib/pocket-box/apps.json`, `{"apps": [...], "options": {"photos": {"driver": "native", "immich": false}}}` (`pocket.box.appOptions`; `apps` may be left out, meaning every app). Without a driver there it is `immich-external`, so every box from before the choice stays exactly as it was: the box's Immich, each person's key from Core. `pocket.box.photos.immich`, the **Immich add-on**, defaults to on for either Immich driver and off for `native`, and `pocket.box.services.immich.enable` is Photos on the box **and** the add-on.
+- **What Photos is told:** `LIBRARY_DRIVER` from the driver, plus `IMMICH_URL`/`IMMICH_PUBLIC_URL` whenever the box's Immich runs. With `native` and the add-on on (a move to Immich under way) it also gets `IMMICH_BUNDLED=auto`. The box's Immich always gets its administrator from `pocket-box-backends` first (Photos starts after it), so Photos never takes it over, and the keys still come from Core.
+- **New boxes choose:** with Photos among the apps, `pocket-install` asks where the photos live: the Pocket library (the default), Immich on this box or an Immich you already run (`--photos native|immich|external`). The full ISO carries the box built for each answer, so the first boot rebuilds nothing.
+- **Switching later:** Photos → Settings → Library. Core's installer agent adds or removes Immich through the installer socket: `POST /v1/addon {"slug": "photos", "addon": "immich", "enable": true}` writes `options.photos.immich` into `apps.json` (keeping the rest of the file) and runs `pocket-box-apply`, which rebuilds the box with it; `GET /v1/addon?slug=photos&addon=immich` answers `{"state", "message"}`: `installing`/`removing` while that runs, `ready`/`absent` once `immich-server` runs or is gone, `failed` with the last line of the log if the box went back. Removing Immich keeps its data (`/var/lib/immich` and its database).
+
 **Downloads** (Usenet first, torrents if the owner wants them). Radarr, Sonarr, Prowlarr, SABnzbd and qBittorrent come with Pocket Watch or Requests, Lidarr with Requests and Music together, Bazarr with Pocket Subtitles. All of them run on loopback with no site: Pocket Requests shows their queues, health and disk space, so the owner doesn't need their own pages. Core has no sign-in for third-party pages yet, and they aren't put on the network without one.
 - **Keys:** `pocket-box-media-keys` makes every API key before the services first start (`/var/lib/pocket-box/media-keys/`, root only) and hands them over as environment (`RADARR__AUTH__APIKEY`…), SABnzbd's secret ini and Bazarr's settings. Their web UIs need a login (`pocket-box` and a password in the same file).
 - **Wiring:** `pocket-box-backends` connects them on every boot, only where something is missing: root folders `/srv/media/{movies,tv,music}`, SABnzbd as the download client (categories `movies`, `tv`, `music`, `books`), Radarr, Sonarr and Lidarr as Prowlarr's applications (full sync, so indexers added once reach all three), SABnzbd in Prowlarr, Bazarr on Radarr and Sonarr with a default language profile. New films and shows get HD-1080p (the lower profiles are removed on a fresh install, as Pocket Requests takes the first), and files are renamed in the usual way.
@@ -278,9 +291,10 @@ Apps update with the box, not one by one. Descriptions and icons come from the p
 `bundles.json` lists app bundles (essentials, office, developer, media, family, money, health), `base`, the apps Pocket Box Lite carries, and `flagship`, **Tier 1**: the 20 daily drivers (Hub, AI, Notes, Tasks, Calendar, Contacts, Files, Documents, Photos, Mail, Money, Vault, Search, Day, Alerts, Backups, Habits, Health, Watch, Music) a full box installs when nobody picks. Every other app is **Tier 2, optional**: on the disk, not running, one click away in Core → Install an app. `pocket-install` reads it, and so does [pockethomelab.com/box/bundles](https://pockethomelab.com/box/bundles), where you pick bundles and apps and get the line to type. The flake check `bundles` fails if a bundle (or `flagship`) names an app `apps.nix` doesn't have.
 
 - `sudo pocket-install` without a choice (or with `--pick`, or `--apps` alone) shows a **checklist**: bundles first (ticking one ticks its apps), then every app. ↑/↓ move, Space ticks, `+` all, `-` none, a letter jumps to an app, Enter installs, Esc goes back to typing names. `flagship` is the first row. On Lite the base apps stay ticked; on the full ISO the flagship apps start ticked, and Enter at the typed question installs them too (type `all` for every app).
+- With Pocket Photos among the apps it then asks where the photos live (see [Where Pocket Photos keeps the photos](#whats-on-the-box)); `--photos native|immich|external` answers it on the command line. The answer goes to `apps.json` as `options.photos`.
 - `sudo pocket-install office media voice` (any word that isn't a disk is a bundle or app; `--bundle office,media --apps voice` works too, and so do typed names) does the same without the checklist. The chosen apps, plus `base`, go to `/var/lib/pocket-box/apps.json`. `--help` lists the bundles. With every app chosen, the box keeps no list.
 - A box with that list starts with just those apps. The full ISO has the rest on the disk, unused; the Lite ISO (`nix build .#iso-lite`) doesn't carry them, and **`pocket-box-apply`** downloads them on the first boot (it needs the internet then).
-- `pocket-box-apply` (`modules/updater.py --apply`) builds this same release (its full revision is in `/etc/pocket-box/release.json`) with the box's list through `lib.boxToplevel { variant; apps; }`, gets the apps from the cache, switches, and checks the box is healthy. If not, it goes back and drops the new apps from the list. Core's **Install** of an app the box doesn't carry adds it to the list and runs it, showing its progress in Core.
+- `pocket-box-apply` (`modules/updater.py --apply`) builds this same release (its full revision is in `/etc/pocket-box/release.json`) with the box's list and options through `lib.boxToplevel { variant; apps; options; }`, gets the apps from the cache, switches, and checks the box is healthy. If not, it goes back and drops the new apps from the list (and puts back the options the running system has). It also runs when `apps.json`'s options differ from the ones in `release.json` (the Immich add-on). Core's **Install** of an app the box doesn't carry adds it to the list and runs it, showing its progress in Core.
 - While apps are on their way, `update/apply.json` says how far (downloading, switching, starting: n of N running): the box's screen shows it, and so does Core's Apps page (through the installer's status). Core waits up to three hours for such an install.
 - If this release's app builds are gone from the cache (a box that hasn't updated in a long time), `pocket-box-apply` takes the newest release instead, which also updates the box, rather than compiling apps on the box.
 - On Lite, choosing "all" lists every app explicitly, so the box downloads them all; without a list a box counts as "every app the release has", which only the full ISO carries. CI also installs the Lite ISO with its base apps (`LITE=1 TPM=0 scripts/install-test.sh`).
@@ -321,7 +335,7 @@ scripts/install-test.sh
 ```
 
 This builds the ISO and boots it in QEMU (KVM + OVMF). VMs never ask Pocket Names for a name (`-fw_cfg name=opt/pocket/names,string=off`; `string=pocket` instead picks Pocket's address without asking), so the test covers the local names and CA. It runs `pocket-install` on a blank 32 GB virtual disk over the serial console, then boots that disk. It downloads the CA from the landing page and checks every app and service over https through Caddy, verifying certificates against that CA (host ports 28443/28080). Then it runs the owner's first visit:
-- creates the account in Core and waits for that person's Jellyfin, Navidrome and Immich accounts
+- installs every app with Photos on Immich on the box (`--photos immich`), creates the account in Core and waits for that person's Jellyfin, Navidrome and Immich accounts
 - requires Watch, Music and Photos to report their service connected after signing in with Pocket Core
 - goes through the wizard via Core's API: time zone, console password, and a disk state that matches the install
 
@@ -360,7 +374,7 @@ hosts/box.nix         the installed system (hardware-agnostic, file systems by l
 hosts/encrypted.nix   the encrypted variant: LUKS2 root unlocked by the TPM
 hosts/installer.nix   the ISO and pocket-install
 scripts/              install-test, update-test, bump-apps, release-notes
-tests/                NixOS VM tests: Pocket AI's jail, SearXNG and Chromium (nix build .#checks.x86_64-linux.engines)
+tests/                NixOS VM tests: Pocket AI's jail, SearXNG and Chromium (nix build .#checks.x86_64-linux.engines); photos-drivers.nix: an evaluation test of Pocket Photos' library driver for every apps.json choice
 .github/workflows/    ci.yml: build, test, release to stable, nightly app bumps; release.yml: the ISO on GitHub
 ```
 

@@ -21,6 +21,13 @@ only Core's group can open, with a bearer token on top:
   GET  /v1/logs?slug=&lines= its recent journal (journalctl -u pocket-<slug>, at most 2000 lines)
   GET  /v1/resources         /var/lib's disk and each app's memory (systemd's MemoryCurrent)
   GET  /v1/jobs/<id>
+  POST /v1/addon     {slug, addon, enable}  an app's add-on on or off → {state, message}
+  GET  /v1/addon?slug=&addon=               → {state, message}
+
+The add-ons: "immich" for "photos" (Immich on the box for Pocket Photos). Switching one writes
+options.<slug>.<addon> into apps.json (keeping everything else there) and runs pocket-box-apply, which
+rebuilds the box with it; state is installing/removing while that runs, then ready/absent once the
+service is running/stopped, or failed with the last line of the log.
 """
 import hmac
 import json
@@ -80,19 +87,32 @@ def carried():
         return set(CATALOG)
 
 
-def chosen():
+def selection_doc():
+    """apps.json as a whole ({} when there is none): {"apps": [...], "options": {...}}, either optional."""
     try:
-        apps = json.load(open(CONFIG["selection"])).get("apps")
-        return [a for a in apps if isinstance(a, str)]
-    except (OSError, ValueError, AttributeError, TypeError):
-        return None
+        doc = json.load(open(CONFIG["selection"]))
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def write_selection(doc):
+    tmp = CONFIG["selection"] + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(doc, f)
+    os.replace(tmp, CONFIG["selection"])
+
+
+def chosen():
+    apps = selection_doc().get("apps")
+    return [a for a in apps if isinstance(a, str)] if isinstance(apps, list) else None
 
 
 def choose(apps):
-    tmp = CONFIG["selection"] + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump({"apps": sorted(set(apps))}, f)
-    os.replace(tmp, CONFIG["selection"])
+    """The box's app list; the rest of apps.json (the apps' options) stays as it is."""
+    doc = selection_doc()
+    doc["apps"] = sorted(set(apps))
+    write_selection(doc)
 
 
 def installing():
@@ -284,6 +304,163 @@ def uninstall(job):
     job.result = {"version": app["version"]}
 
 
+# ---- Add-ons: a service an app can have on the box or not (POST/GET /v1/addon) ----
+#
+# Only Immich for Pocket Photos so far. Its option is apps.json's options.photos.immich; unset, it
+# follows the library driver (options.photos.driver, "immich-external" when unset): on for either
+# Immich driver, off for the Pocket library. The same rule as pocket.box.photos.immich in
+# modules/services.nix.
+PHOTO_DRIVERS = ("native", "immich-bundled", "immich-external")
+ADDONS = {("photos", "immich"): {"unit": "immich-server.service", "title": "Immich"}}
+addon_jobs = {}  # (slug, addon) -> {"enable", "running", "state", "message"}
+addon_lock = threading.Lock()
+
+
+def photos_choice(doc):
+    o = doc.get("options")
+    o = o.get("photos") if isinstance(o, dict) else None
+    o = o if isinstance(o, dict) else {}
+    driver = o.get("driver") if o.get("driver") in PHOTO_DRIVERS else "immich-external"
+    immich = o["immich"] if isinstance(o.get("immich"), bool) else driver != "native"
+    return driver, immich
+
+
+def addon_wanted(slug, addon):
+    return photos_choice(selection_doc())[1]
+
+
+def addon_applied():
+    """apps.json's options are the ones the running system was built with (release.json)."""
+    try:
+        had = json.load(open(CONFIG["release"])).get("options")
+    except (OSError, ValueError, AttributeError):
+        had = None
+    want = selection_doc().get("options")
+    return (had if isinstance(had, dict) else {}) == (want if isinstance(want, dict) else {})
+
+
+def unit_state(name):
+    r = subprocess.run([T["systemctl"], "is-active", name], capture_output=True, text=True, timeout=20)
+    return r.stdout.strip() or "unknown"
+
+
+def last_apply_line():
+    try:
+        lines = [ln for ln in open(CONFIG["apply_log"]).read().splitlines() if ln.strip()]
+    except OSError:
+        lines = []
+    return lines[-1] if lines else ""
+
+
+def addon_check(slug, addon):
+    if (slug, addon) not in ADDONS:
+        raise LookupError(f"there is no add-on {addon!r} for {slug!r} on this box")
+
+
+def addon_has_app(slug):
+    apps = chosen()
+    return slug in (apps if apps is not None else carried())
+
+
+def addon_view(slug, addon):
+    """{state, message}: installing/removing while the box switches, else ready/absent/failed."""
+    addon_check(slug, addon)
+    info = ADDONS[(slug, addon)]
+    title = info["title"]
+    with addon_lock:
+        job = dict(addon_jobs.get((slug, addon)) or {})
+    if job.get("running"):
+        return {"state": "installing" if job["enable"] else "removing", "message": job.get("message", "")}
+    if job.get("state") == "failed":
+        return {"state": "failed", "message": job.get("message", "")}
+    want = addon_wanted(slug, addon) and addon_has_app(slug)
+    now_state = unit_state(info["unit"])
+    on = now_state == "active"
+    if addon_applied():
+        if want == on:
+            return {"state": "ready" if on else "absent", "message": f"{title} is {'running' if on else 'not on this box'}"}
+        if want and now_state in ("activating", "reloading"):
+            return {"state": "installing", "message": f"{title} is starting"}
+        if want:
+            return {"state": "failed", "message": f"{title} is not running ({now_state})"}
+        return {"state": "removing", "message": f"{title} is stopping"}
+    # apps.json asks for a change the box hasn't made yet: pocket-box-apply is at it (or will be, by its
+    # timer), unless its last run failed.
+    try:
+        st = json.load(open(CONFIG["apply_status"]))
+    except (OSError, ValueError):
+        st = {}
+    if st.get("state") == "failed" and unit_state(CONFIG["apply_unit"]) != "active":
+        return {"state": "failed", "message": last_apply_line() or st.get("message", "")}
+    return {"state": "installing" if want else "removing", "message": st.get("message", "") if unit_state(CONFIG["apply_unit"]) == "active" else "waiting for the box to switch over"}
+
+
+def addon_switch(body):
+    slug, addon = str(body.get("slug", "")), str(body.get("addon", ""))
+    addon_check(slug, addon)
+    enable = body.get("enable")
+    if not isinstance(enable, bool):
+        raise ValueError("enable must be true or false")
+    title = ADDONS[(slug, addon)]["title"]
+    if enable and not addon_has_app(slug):
+        raise FileExistsError(f"{CATALOG[slug]['title']} is not on this box, so {title} can't be added for it")
+    with addon_lock:
+        job = dict(addon_jobs.get((slug, addon)) or {})
+    if job.get("running"):
+        if job["enable"] == enable:
+            return addon_view(slug, addon)
+        raise FileExistsError(f"{title} is being {'added' if job['enable'] else 'removed'} right now")
+    doc = selection_doc()
+    driver, immich = photos_choice(doc)
+    if immich == enable and addon_applied():
+        cur = addon_view(slug, addon)
+        if cur["state"] in ("ready", "absent"):
+            with addon_lock:
+                addon_jobs.pop((slug, addon), None)
+            return cur
+    opts = doc.get("options") if isinstance(doc.get("options"), dict) else {}
+    mine = opts.get(slug) if isinstance(opts.get(slug), dict) else {}
+    # The driver is written too, so a later default can't change what this box has.
+    mine = {**mine, "driver": driver, addon: enable}
+    doc["options"] = {**opts, slug: mine}
+    write_selection(doc)
+    job = {"enable": enable, "running": True, "state": "", "message": f"{'Adding' if enable else 'Removing'} {title}: switching the box over"}
+    with addon_lock:
+        if (addon_jobs.get((slug, addon)) or {}).get("running"):
+            raise FileExistsError(f"{title} is being switched right now")
+        addon_jobs[(slug, addon)] = job
+
+    def run():
+        try:
+            with work_lock:  # not while an app is being installed or removed
+                for _ in range(2):
+                    open(CONFIG["apply_log"], "w").close()
+                    code, out = systemctl("start", CONFIG["apply_unit"], timeout=3 * 3600)
+                    # A run that was already going (its timer) may have read apps.json before the change.
+                    if code != 0 or addon_applied():
+                        break
+            info = ADDONS[(slug, addon)]
+            for _ in range(60 if code == 0 else 0):  # a failed switch went back: nothing to wait for
+                s = unit_state(info["unit"])
+                if (s == "active") == enable and s not in ("activating", "deactivating", "reloading"):
+                    break
+                time.sleep(5)
+            s = unit_state(info["unit"])
+            if addon_applied() and (s == "active") == enable:
+                state, msg = ("ready", f"{title} is running") if enable else ("absent", f"{title} is off the box; its data stays")
+            else:
+                state = "failed"
+                msg = last_apply_line() or out[-300:] or f"{title} is {s}"
+        except Exception as e:  # noqa: BLE001 - every failure ends with its reason
+            state, msg = "failed", str(e)
+        print("addon", slug, addon, enable, state, msg, flush=True)
+        with addon_lock:
+            addon_jobs[(slug, addon)] = {"enable": enable, "running": False, "state": state, "message": msg}
+
+    threading.Thread(target=run, daemon=True).start()
+    return {"state": "installing" if enable else "removing", "message": job["message"]}
+
+
 MAX_LOG_LINES, DEFAULT_LOG_LINES, MAX_LOG_BYTES = 2000, 200, 1 << 20
 
 
@@ -437,6 +614,11 @@ class Handler(BaseHTTPRequestHandler):
             return 200, logs(q.get("slug", [""])[0], clamp_lines(q.get("lines", [""])[0]))
         if m == "GET" and p == "/v1/resources":
             return 200, resources()
+        if m == "POST" and p == "/v1/addon":
+            return 200, addon_switch(self.body())
+        if m == "GET" and p == "/v1/addon":
+            q = urllib.parse.parse_qs(self.path.partition("?")[2])
+            return 200, addon_view(q.get("slug", [""])[0], q.get("addon", [""])[0])
         if m == "POST" and p == "/v1/update":
             return 409, {"error": "Apps on a Pocket Box update with the box every night"}
         if m == "GET" and p.startswith("/v1/jobs/"):
@@ -451,18 +633,23 @@ class Handler(BaseHTTPRequestHandler):
         auth = self.headers.get("Authorization", "")
         if not hmac.compare_digest(auth.encode(), ("Bearer " + TOKEN).encode()):
             return self.reply(401, {"error": "wrong installer token"})
+        # /v1/addon answers its errors in its own shape too: {state: failed, message}.
+        addon = self.path.startswith("/v1/addon")
+
+        def extra(e):
+            return {"state": "failed", "message": str(e)} if addon else {}
         try:
             self.reply(*self.route())
         except LookupError as e:
-            self.reply(404, {"error": str(e)})
+            self.reply(404, {"error": str(e), **extra(e)})
         except PermissionError as e:
-            self.reply(403, {"error": str(e)})
+            self.reply(403, {"error": str(e), **extra(e)})
         except FileExistsError as e:
-            self.reply(409, {"error": str(e)})
+            self.reply(409, {"error": str(e), **extra(e)})
         except ValueError as e:
-            self.reply(400, {"error": str(e)})
+            self.reply(400, {"error": str(e), **extra(e)})
         except (RuntimeError, OSError, subprocess.SubprocessError) as e:
-            self.reply(502, {"error": str(e)})
+            self.reply(502, {"error": str(e), **extra(e)})
 
     do_GET = do_POST = dispatch
 
