@@ -6,6 +6,6 @@
 # that setting guards little for it; every other hardening flag stays. Tested by tests/ai-jail.nix.
 { config, lib, ... }:
 
-lib.mkIf (config.pocket.box.enable && lib.elem "ai" config.pocket.box.apps) {
+lib.mkIf (config.pocket.box.enable && lib.elem "ai" config.pocket.box.units) {
   systemd.services.pocket-ai.serviceConfig.ProtectKernelTunables = lib.mkForce false;
 }

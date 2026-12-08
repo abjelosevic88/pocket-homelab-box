@@ -2,13 +2,39 @@
 # data in /var/lib/pocket-<slug>, listening on loopback behind Caddy (modules/proxy.nix), which serves
 # every app at https://<slug>.<domain>. Apps register with Core on start using a registration key that
 # is generated on the first boot, so no secret is ever baked into an image.
+#
+# The same module runs Pocket on your own NixOS (pocket.box.appliance = false, nixosModules.pocket):
+# then the apps you list are yours (they always run, in your system, and change with your rebuilds),
+# and every other app can be installed, updated and removed from Pocket Core, which keeps it in a Nix
+# profile of its own (/nix/var/nix/profiles/pocket-apps/<slug>) that no rebuild touches.
 { config, lib, pkgs, ... }:
 
 let
   cfg = config.pocket.box;
   catalog = import ../apps.nix { inherit lib; };
+  # Apps in the system (Pocket Core always): every app the box carries, or the apps you declared.
   enabled = lib.filterAttrs (slug: _: slug == "core" || lib.elem slug cfg.apps) catalog;
   apps = lib.filterAttrs (slug: _: slug != "core") enabled;
+  # Apps that need services of the system beside them (Jellyfin, Immich, OnlyOffice…, modules/
+  # services.nix): only a rebuild can set those up, so on your own NixOS they must be declared.
+  wired = {
+    watch = "Jellyfin and the download services";
+    subtitles = "Jellyfin and Bazarr";
+    requests = "Jellyfin, Navidrome and the download services";
+    music = "Navidrome";
+    radio = "Navidrome";
+    photos = "its photo library setup (and Immich, if you use it)";
+    office = "OnlyOffice";
+    search = "SearXNG";
+    lookout = "a headless Chromium";
+    remote = "guacd";
+  };
+  # On your own NixOS: the apps Pocket Core installs, each from its own Nix profile.
+  coreApps = lib.filterAttrs (slug: _: slug != "core" && !(apps ? ${slug}) && !(wired ? ${slug}))
+    (if !cfg.appliance && cfg.installFromCore then catalog else { });
+  # Every app with a unit: in the system, or installable from Core.
+  units = enabled // coreApps;
+  profilesDir = "/nix/var/nix/profiles/pocket-apps";
 
   url = import ./urls.nix cfg;
   publicUrl = slug: url.site slug;
@@ -19,6 +45,7 @@ let
   installerEnv = "/var/lib/pocket-box/installer.env";
   installerSocket = "/run/pocket-box-installer/installer.sock";
   installerConfig = pkgs.writeText "pocket-box-installer.json" (builtins.toJSON {
+    mode = if cfg.appliance then "box" else "nixos";
     socket = installerSocket;
     markers = appMarkers;
     data_root = "/var/lib";
@@ -30,7 +57,26 @@ let
     tools.systemctl = "${pkgs.systemd}/bin/systemctl";
     tools.journalctl = "${pkgs.systemd}/bin/journalctl"; # Core → an app → Logs
     # Every app of this release, carried or not (a Lite box downloads the rest on Install).
-    apps = lib.mapAttrs (_: app: { inherit (app) title version port; }) (lib.filterAttrs (slug: _: slug != "core") catalog);
+    # system: in this system (the box's apps, or the ones you declared); core: installed from Core
+    # into its profile; wired: what it needs that only a rebuild sets up.
+    # On the box the carried apps come from release.json instead, so this file (and the installer)
+    # stays the same while pocket-box-apply switches a Lite box to more apps.
+    apps = lib.mapAttrs (slug: app: {
+      inherit (app) title port pname;
+      version = if apps ? ${slug} then cfg.packages.${slug}.version else app.version;
+      core = coreApps ? ${slug};
+    } // lib.optionalAttrs (!cfg.appliance) { system = apps ? ${slug}; }
+      // lib.optionalAttrs (wired ? ${slug}) { wired = wired.${slug}; })
+      (lib.filterAttrs (slug: _: slug != "core") catalog);
+    # Per-app updates and Core's installs: a Nix profile per app, built from the release flake.
+    profiles = profilesDir;
+    nix = "${config.nix.package}/bin/nix";
+    updates_flake = cfg.appUpdates.flake;
+    # The release this system was built from: what a Core-installed app is at least (never older).
+    pinned_flake = cfg.appUpdates.pinnedFlake;
+    release_file = cfg.appUpdates.releaseFile;
+    pinned_paths = lib.mapAttrs (_: toString) cfg.appUpdates.pinnedPaths;
+    backups = "/var/lib/pocket-box/update-backups";
     selection = "/var/lib/pocket-box/apps.json";
     release = "/run/current-system/etc/pocket-box/release.json";
     apply_unit = "pocket-box-apply.service";
@@ -51,6 +97,8 @@ let
   installer = pkgs.writers.writePython3 "pocket-box-installer" { flakeIgnore = [ "E501" ]; } (builtins.readFile ./installer.py);
 
   mediaDir = "/srv/media";
+  # Caddy's own CA (proxy mode "internal"), which the apps must trust to reach each other.
+  caUnit = lib.optional (cfg.proxy.mode == "internal") "pocket-box-ca.service";
 
   # In front of every app: once the box has its public name (modules/names.nix), the app's public URLs
   # use it instead of <domain>. Without the name it changes nothing.
@@ -72,6 +120,32 @@ let
     exec "$@"
   '';
 
+  # Starts an app from the newer of its build in this system and its own profile (a per-app update
+  # from Core, or an app Core installed). An equal version runs from the system.
+  launcher = slug: app:
+    let
+      pkg = if apps ? ${slug} || slug == "core" then cfg.packages.${slug} else null;
+      coreutils = "${pkgs.coreutils}/bin";
+    in
+    pkgs.writeShellScript "pocket-${slug}-start" ''
+      bin=${if pkg != null then lib.escapeShellArg (lib.getExe pkg) else "''"}
+      have=${lib.escapeShellArg (if pkg != null then pkg.version else "")}
+      p=${profilesDir}/${slug}
+      if [ -x "$p/bin/${app.pname}" ]; then
+        name=$(${coreutils}/basename "$(${coreutils}/readlink -f "$p")")
+        v=''${name:33}
+        v=''${v#${app.pname}-}
+        if [ -z "$bin" ] || [ "$(printf '%s\n%s\n' "$have" "$v" | ${coreutils}/sort -V | ${coreutils}/tail -n1)" != "$have" ]; then
+          bin=$p/bin/${app.pname}
+        fi
+      fi
+      if [ -z "$bin" ]; then
+        echo "${app.title} is not downloaded yet: install it from Pocket Core" >&2
+        exit 1
+      fi
+      exec ${envWrap} "$bin"
+    '';
+
   common = slug: app:
     let
       root = app.root or false;
@@ -81,10 +155,11 @@ let
     {
       description = app.title;
       wantedBy = [ "multi-user.target" ];
-      after = [ "network-online.target" "pocket-box-secrets.service" "pocket-box-ca.service" "pocket-box-apps.service" ];
-      wants = [ "network-online.target" "pocket-box-ca.service" "pocket-box-apps.service" ];
-      # Installed (Core → Apps → Install an app) or not: see modules/installer.py. Core always runs.
-      unitConfig = lib.optionalAttrs (slug != "core") { ConditionPathExists = "${appMarkers}/${slug}"; };
+      after = [ "network-online.target" "pocket-box-secrets.service" "pocket-box-apps.service" ] ++ caUnit;
+      wants = [ "network-online.target" "pocket-box-apps.service" ] ++ caUnit;
+      # Installed (Core → Apps → Install an app) or not: see modules/installer.py. Core always runs,
+      # and so do the apps you declared on your own NixOS.
+      unitConfig = lib.optionalAttrs (slug != "core" && (cfg.appliance || !(apps ? ${slug}))) { ConditionPathExists = "${appMarkers}/${slug}"; };
       requires = [ "pocket-box-secrets.service" ];
       environment = {
         DATA_DIR = "/var/lib/pocket-${slug}";
@@ -101,7 +176,7 @@ let
         TZ = config.time.timeZone;
       } // (app.environment or { });
       serviceConfig = {
-        ExecStart = "${envWrap} ${lib.getExe pkgs.pocket.${slug}}";
+        ExecStart = launcher slug app;
         EnvironmentFile = [ secretsFile ];
         DynamicUser = !root;
         StateDirectory = "pocket-${slug}";
@@ -139,6 +214,71 @@ in
   options.pocket.box = {
     enable = lib.mkEnableOption "the Pocket Box (Pocket Core and the Pocket apps)";
 
+    appliance = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        The whole Pocket Box appliance: the box's screen, its agent for the setup wizard (time zone,
+        Wi-Fi, Tailscale, console password), Pocket's free names and nightly updates of the whole
+        system. Off for Pocket on your own NixOS (nixosModules.pocket): then only Pocket Core, the
+        apps, the services they need and the installer, and nothing of your system is changed.
+      '';
+    };
+
+    installFromCore = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        On your own NixOS: Pocket Core can install, update and remove every app you didn't declare in
+        pocket.box.apps (except the few that need services only a rebuild sets up). Each lives in its
+        own Nix profile, /nix/var/nix/profiles/pocket-apps/<slug>, which no rebuild changes.
+      '';
+    };
+
+    appUpdates = {
+      flake = lib.mkOption {
+        type = lib.types.str;
+        default = "github:abjelosevic88/pocket-homelab-box/stable";
+        description = "Where Pocket Core's per-app updates (and its installs on your own NixOS) come from.";
+      };
+      pinnedFlake = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = ''
+          The release this system was built from (set by nixosModules.pocket). An app Pocket Core
+          installed is never older than this release's: a rebuild after `nix flake update` moves it
+          up, and never down.
+        '';
+      };
+      pinnedPaths = lib.mkOption {
+        type = lib.types.attrsOf lib.types.raw;
+        default = { };
+        internal = true;
+        description = "For tests: slug → the app's build of this system's release, standing in for pinnedFlake.";
+      };
+      releaseFile = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        internal = true;
+        description = "For tests: a JSON file {slug: {version, path}} standing in for the release flake.";
+      };
+    };
+
+    packages = lib.mkOption {
+      type = lib.types.lazyAttrsOf lib.types.raw;
+      default = pkgs.pocket;
+      defaultText = lib.literalExpression "pkgs.pocket";
+      internal = true;
+      description = "The app packages: the overlay's on the box, the release's own (prebuilt in its cache) on your own NixOS.";
+    };
+
+    units = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      readOnly = true;
+      internal = true;
+      description = "Every app with a service (pocket-<slug>): in the system, or installable from Pocket Core.";
+    };
+
     domain = lib.mkOption {
       type = lib.types.str;
       default = "${config.networking.hostName}.local";
@@ -163,8 +303,13 @@ in
 
     apps = lib.mkOption {
       type = lib.types.listOf (lib.types.enum (lib.attrNames catalog));
-      default = lib.attrNames catalog;
-      description = "Which Pocket apps run on the box. Core always runs.";
+      default = if cfg.appliance then lib.attrNames catalog else [ ];
+      defaultText = lib.literalExpression "every app on the box; none on your own NixOS";
+      description = ''
+        Which Pocket apps are in the system. Core always runs. On the box these are the apps it carries
+        (Install and Remove switch them on and off). On your own NixOS these are yours: they always
+        run, change with your rebuilds, and Pocket Core leaves them alone.
+      '';
     };
 
     appOptions = lib.mkOption {
@@ -179,7 +324,13 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf cfg.enable (lib.mkMerge [ {
+    pocket.box.units = lib.attrNames units;
+
+    # Only Core's group opens the installer's (and the box agent's) socket.
+    users.groups.pocket-box-agent = { };
+    systemd.tmpfiles.settings."10-pocket-apps-profiles".${profilesDir}.d = { mode = "0755"; user = "root"; group = "root"; };
+
     systemd.services = lib.mkMerge [
       {
         # One registration key per box, made on the first boot and shared by Core and the apps.
@@ -222,7 +373,8 @@ in
           path = [ pkgs.coreutils pkgs.jq ];
           # A box that chose its apps (pocket-install --bundle/--apps, Lite) starts with just those;
           # the ones it doesn't carry yet come with pocket-box-apply.
-          script = ''
+          # On your own NixOS nothing is seeded: your declared apps always run, the rest Core installs.
+          script = lib.optionalString cfg.appliance ''
             d=${appMarkers}
             sel=/var/lib/pocket-box/apps.json
             if [ ! -e "$d/.seeded" ]; then
@@ -238,20 +390,29 @@ in
           '';
         };
 
+      }
+
+      (lib.mkIf cfg.appliance {
         pocket-box-screen = {
           description = "Pocket Box screen (address and console login)";
           wantedBy = [ "multi-user.target" ];
           before = [ "getty@tty1.service" "serial-getty@ttyS0.service" ];
           serviceConfig = { Type = "oneshot"; ExecStart = "${screen} ${screenConfig}"; RuntimeDirectory = "pocket-box-screen"; RuntimeDirectoryPreserve = "yes"; };
         };
+      })
+
+      {
 
         pocket-box-installer = {
           description = "Pocket Box app installer (Install and Remove for Pocket Core)";
           wantedBy = [ "multi-user.target" ];
+          # Not after the network: Core waits for this, and the newest releases are read in the background.
           after = [ "pocket-box-secrets.service" "pocket-box-apps.service" ];
           requires = [ "pocket-box-secrets.service" ];
           wants = [ "pocket-box-apps.service" ];
           before = [ "pocket-core.service" ];
+          # nix builds the apps' profiles; git for github: flakes.
+          path = [ config.nix.package pkgs.git pkgs.coreutils ];
           serviceConfig = {
             ExecStart = "${installer} ${installerConfig}";
             RuntimeDirectory = "pocket-box-installer";
@@ -268,10 +429,11 @@ in
           after = [ "pocket-box-installer.service" ];
           environment.INSTALLER_SOCKET = installerSocket;
           serviceConfig.EnvironmentFile = [ installerEnv ];
+          serviceConfig.SupplementaryGroups = [ "pocket-box-agent" ];
         };
       }
 
-      (lib.mapAttrs' (slug: app: lib.nameValuePair "pocket-${slug}" (common slug app)) enabled)
+      (lib.mapAttrs' (slug: app: lib.nameValuePair "pocket-${slug}" (common slug app)) units)
 
       (lib.mapAttrs' (slug: app: lib.nameValuePair "pocket-${slug}" {
         after = [ "pocket-core.service" ];
@@ -280,7 +442,7 @@ in
           CORE_URL = localUrl catalog.core;
           CORE_APP_URL = localUrl app;
         };
-      }) apps)
+      }) (lib.filterAttrs (slug: _: slug != "core") units))
     ];
 
     # Shared media (films, series, music, books, audiobooks, games) for the apps and services that use it.
@@ -290,7 +452,7 @@ in
       (_: { d = { mode = "2775"; user = "root"; group = "pocket-media"; }; });
 
     # pocket.local on the LAN (the per-app names are announced by modules/proxy.nix).
-    services.avahi = {
+    services.avahi = lib.mkIf cfg.appliance {
       enable = true;
       nssmdns4 = true;
       settings.publish = {
@@ -302,8 +464,10 @@ in
     };
 
     # Caddy serves every app; the apps themselves only listen on loopback.
-    pocket.box.sites = lib.mapAttrs (_: app: app.port) enabled;
+    pocket.box.sites = lib.mapAttrs (_: app: app.port) units;
+  }
 
+  (lib.mkIf cfg.appliance {
     # The box's screen: the address (with a QR code) and how the console login works, kept current by
     # pocket-box-screen (modules/screen.py). The help line is what shows if that ever fails.
     services.getty.helpLine = ''
@@ -323,5 +487,5 @@ in
       wantedBy = [ "timers.target" ];
       timerConfig = { OnBootSec = "1min"; OnUnitActiveSec = "5min"; };
     };
-  };
+  }) ]);
 }

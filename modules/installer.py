@@ -16,7 +16,7 @@ only Core's group can open, with a bearer token on top:
   GET  /v1/catalog           every app the box carries, installed or not
   POST /v1/install   {slug}  → a job
   POST /v1/uninstall {slug}  → a job
-  POST /v1/update            refused: apps update with the box
+  POST /v1/update    {slug}  → a job: the app's newest release into its own Nix profile (below)
   POST /v1/restart   {slug}  → a job: systemctl restart pocket-<slug>, then waits for it to answer
   GET  /v1/logs?slug=&lines= its recent journal (journalctl -u pocket-<slug>, at most 2000 lines)
   GET  /v1/resources         /var/lib's disk and each app's memory (systemd's MemoryCurrent)
@@ -28,11 +28,30 @@ The add-ons: "immich" for "photos" (Immich on the box for Pocket Photos). Switch
 options.<slug>.<addon> into apps.json (keeping everything else there) and runs pocket-box-apply, which
 rebuilds the box with it; state is installing/removing while that runs, then ready/absent once the
 service is running/stopped, or failed with the last line of the log.
+
+Per-app updates. Every app may also live in a Nix profile of its own, /nix/var/nix/profiles/pocket-apps/
+<slug>, and its unit starts the newer of that and the system's build (modules/box.nix, launcher). Update
+builds the app's newest release (`nix eval <updates_flake>#lib.appVersions`, then `nix build --profile
+… <updates_flake>#<slug>`, from the binary cache) into the profile while the app keeps running, then
+stops it, copies its data aside, starts it and waits for it to answer; if it doesn't, the profile and
+the data go back. A box update that brings the same version or a newer one makes the profile stale,
+and it is dropped when this starts.
+
+Pocket on your own NixOS (mode "nixos", nixosModules.pocket). The apps you declared are yours: they're
+in the system, always run, and Install, Update and Remove leave them alone (Core shows them as set up
+in your NixOS configuration). Apps that need services only a rebuild sets up (CONFIG apps.<slug>.wired)
+must be declared too. Every other app is Core's: Install builds it into its profile and makes its
+marker; Remove stops it and drops both (its data stays). Nothing of this is in the system, so
+nixos-rebuild never undoes it; and when this starts after a rebuild whose release (pinned_flake) has
+a newer version of a Core-installed app, the app moves up to it. It never moves down.
 """
+import glob
 import hmac
 import json
 import os
+import re
 import secrets
+import shutil
 import socketserver
 import subprocess
 import sys
@@ -48,8 +67,10 @@ CONFIG = json.load(open(sys.argv[1]))
 T = CONFIG["tools"]
 SOCKET = CONFIG["socket"]
 MARKERS = CONFIG["markers"]
-CATALOG = CONFIG["apps"]  # slug -> {title, version, port}
+CATALOG = CONFIG["apps"]  # slug -> {title, version, port, pname, system?, core, wired?}
 DOMAIN = CONFIG["domain"]
+NIXOS = CONFIG.get("mode") == "nixos"
+PROFILES = CONFIG.get("profiles", "/nix/var/nix/profiles/pocket-apps")
 
 
 def token():
@@ -75,16 +96,189 @@ def public_url(slug):
     return f"https://{slug}.{name or DOMAIN}"
 
 
-def installed(slug):
-    return os.path.exists(os.path.join(MARKERS, slug))
-
-
 def carried():
     """The apps this system has (release.json); every app when that can't be read."""
+    if NIXOS:
+        return {s for s, a in CATALOG.items() if a.get("system")}
     try:
         return set(json.load(open(CONFIG["release"])).get("apps", []))
     except (OSError, ValueError):
         return set(CATALOG)
+
+
+def declared(slug):
+    """On your own NixOS: an app of your configuration, which Core leaves alone."""
+    return NIXOS and bool(CATALOG[slug].get("system"))
+
+
+def installed(slug):
+    return declared(slug) or os.path.exists(os.path.join(MARKERS, slug))
+
+
+NIX_NOTE = "set up in your NixOS configuration; it updates with nixos-rebuild"
+
+
+def wired_note(slug):
+    if not CATALOG[slug].get("wired"):
+        return (f"isn't installed by Pocket Core here (services.pocket.installFromCore is off): add \"{slug}\" "
+                "to services.pocket.apps in your NixOS configuration")
+    return (f"needs {CATALOG[slug]['wired']}, which only a rebuild sets up: add \"{slug}\" to "
+            "services.pocket.apps in your NixOS configuration")
+
+
+def nix_only(slug):
+    """On your own NixOS: an app only your configuration can add (it has no unit otherwise)."""
+    return NIXOS and not declared(slug) and not CATALOG[slug].get("core")
+
+
+# ---- Versions and profiles ----
+
+def vkey(v):
+    """A version as something sortable, like sort -V: 0.10.2 > 0.9.11."""
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"[.+-]", str(v or "")) if p]
+
+
+def newer(a, b):
+    return vkey(a) > vkey(b)
+
+
+def profile(slug):
+    return os.path.join(PROFILES, slug)
+
+
+def profile_version(slug):
+    """The version in the app's profile (from its store path's name), or None without one."""
+    p = profile(slug)
+    if not os.path.exists(os.path.join(p, "bin", CATALOG[slug]["pname"])):
+        return None
+    name = os.path.basename(os.path.realpath(p))[33:]
+    pre = CATALOG[slug]["pname"] + "-"
+    return name[len(pre):] if name.startswith(pre) else None
+
+
+def system_version(slug):
+    """The version this system carries of the app, or None."""
+    return CATALOG[slug]["version"] if slug in carried() else None
+
+
+def current_version(slug):
+    """What the app's unit starts: the newer of the system's and the profile's (box.nix, launcher)."""
+    sv, pv = system_version(slug), profile_version(slug)
+    if pv and (not sv or newer(pv, sv)):
+        return pv
+    return sv
+
+
+def nix(*args, job=None, timeout=3600):
+    """Runs nix; with a job, its output goes into the job's log (downloads counted, not listed)."""
+    cmd = [CONFIG.get("nix", "nix"), "--extra-experimental-features", "nix-command flakes", *args]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    out, copied, deadline = [], 0, time.time() + timeout
+    timer = threading.Timer(timeout, p.kill)
+    timer.start()
+    try:
+        for line in p.stdout:
+            line = line.rstrip()
+            out.append(line)
+            if job is None or not line:
+                continue
+            if line.startswith("copying path"):
+                copied += 1
+                if copied % 25 == 1:
+                    job.say(f"Downloading ({copied} parts so far)")
+            elif not line.startswith(("evaluating", "these ", "  /nix/store")):
+                job.say(line[:300])
+        p.wait()
+    finally:
+        timer.cancel()
+    if time.time() > deadline:
+        raise RuntimeError("nix took too long")
+    if p.returncode != 0:
+        tail = [ln for ln in out if ln.strip()][-3:]
+        raise RuntimeError("nix failed: " + (" / ".join(tail)[-400:] or f"exit {p.returncode}"))
+    return "\n".join(out)
+
+
+_newest = {"at": 0, "versions": {}, "busy": False}
+_newest_lock = threading.Lock()
+
+
+def release_file():
+    try:
+        doc = json.load(open(CONFIG["release_file"]))
+    except (OSError, ValueError, TypeError):
+        return {}
+    return {s: v for s, v in doc.items() if isinstance(v, dict) and "version" in v}
+
+
+def read_newest():
+    """slug → version of the newest release (the updates flake); reads it now, keeps it six hours."""
+    try:
+        if CONFIG.get("release_file"):
+            got = {s: v["version"] for s, v in release_file().items()}
+        else:
+            got = json.loads(nix("eval", "--json", "--refresh", CONFIG["updates_flake"] + "#lib.appVersions", timeout=600))
+        versions = {s: str(v) for s, v in got.items() if s in CATALOG}
+        with _newest_lock:
+            _newest.update(versions=versions, at=time.time())
+    except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as e:
+        print("newest releases not read:", e, flush=True)
+        with _newest_lock:
+            _newest["at"] = time.time() - 6 * 3600 + 900  # again in a quarter of an hour
+    with _newest_lock:
+        _newest["busy"] = False
+        return _newest["versions"]
+
+
+def newest(refresh=False):
+    """What is known of the newest release right now; a stale (or refresh) answer reads it again in
+    the background, so the store's list never waits for nix."""
+    with _newest_lock:
+        if (refresh or time.time() - _newest["at"] > 6 * 3600) and not _newest["busy"]:
+            _newest["busy"] = True
+            threading.Thread(target=read_newest, daemon=True).start()
+        return _newest["versions"]
+
+
+def installable(slug, which):
+    """What nix builds: the app of the newest release ("newest") or of this system's ("pinned")."""
+    if which == "pinned" and CONFIG.get("pinned_paths"):
+        return CONFIG["pinned_paths"].get(slug)
+    if CONFIG.get("release_file"):
+        if which == "pinned":
+            return None
+        return (release_file().get(slug) or {}).get("path")
+    flake = CONFIG["updates_flake"] if which == "newest" else CONFIG.get("pinned_flake")
+    return f"{flake}#{slug}" if flake else None
+
+
+def best(slug):
+    """(version, installable) of the newest build there is of the app: the newest release's, or this
+    system's release's when that is newer (a flake pinned past stable)."""
+    nv = newest().get(slug)
+    pv = CATALOG[slug]["version"]
+    if nv and not newer(pv, nv) and installable(slug, "newest"):
+        return nv, installable(slug, "newest")
+    if installable(slug, "pinned"):
+        return pv, installable(slug, "pinned")
+    if nv and installable(slug, "newest"):
+        return nv, installable(slug, "newest")
+    return None, None
+
+
+def into_profile(slug, what, job=None):
+    os.makedirs(PROFILES, mode=0o755, exist_ok=True)
+    nix("build", "--profile", profile(slug), what, job=job)
+
+
+def drop_profile(slug):
+    """Takes the app's profile away (its builds go with the next garbage collection)."""
+    p = profile(slug)
+    for f in [p] + glob.glob(p + "-*-link"):
+        try:
+            os.remove(f)
+        except FileNotFoundError:
+            pass
 
 
 def selection_doc():
@@ -164,13 +358,26 @@ def release(slug):
     app = CATALOG[slug]
     on = installed(slug)
     more = about().get(slug, {})
+    have = current_version(slug) if on else ""
+    latest = app["version"]
+    nv = newest().get(slug)
+    if nv and newer(nv, latest):
+        latest = nv
+    managed, note, available = "", "", True
+    updatable = bool(on and have and newer(latest, have))
+    if declared(slug):
+        managed, note, updatable = "nix", NIX_NOTE, False
+    elif nix_only(slug):
+        managed, note, available = "nix", wired_note(slug), False
+    elif updatable and not best(slug)[1]:
+        updatable, note = False, "updates with the box every night"
     return {
         "slug": slug, "name": app["title"], "repo": "", "repo_url": str(more.get("repo_url", "")),
         "description": str(more.get("description", "")), "category": str(more.get("category", "")),
         "icon": str(more.get("icon", "")), "page": str(more.get("page", "")),
-        "version": app["version"], "tag": "v" + app["version"], "image": "", "container": "",
-        "present": False, "available": True, "running": app["version"] if on else "",
-        "updatable": False, "update_note": "updates with the box every night",
+        "version": latest, "tag": "v" + latest, "image": "", "container": "",
+        "present": False, "available": available, "running": have or "",
+        "updatable": updatable, "update_note": note, "managed": managed, "managed_note": note if managed else "",
         "requires": {},
     }
 
@@ -264,8 +471,53 @@ def fetch(job):
                   "port": app["port"], "version": app["version"]}
 
 
+def started(job, how):
+    slug, app = job.slug, CATALOG[job.slug]
+    v = current_version(slug) or app["version"]
+    job.say(f"{app['title']} {v} is running{how}")
+    job.result = {"app_url": f"http://127.0.0.1:{app['port']}", "public_url": public_url(slug),
+                  "port": app["port"], "version": v}
+
+
+def install_nixos(job):
+    """Your own NixOS: a declared app is only started again; any other comes into its own profile."""
+    slug, app = job.slug, CATALOG[job.slug]
+    if nix_only(slug):
+        raise PermissionError(f"{app['title']} {wired_note(slug)}")
+    fresh = False
+    if not declared(slug):
+        if not newest():
+            read_newest()
+        version, what = best(slug)
+        have = profile_version(slug)
+        if have is None or (version and newer(version, have)):
+            if not what:
+                raise RuntimeError(f"no release of {app['title']} to install from")
+            job.say(f"Downloading {app['title']} {version} (from the binary cache; the first app takes longest)")
+            into_profile(slug, what, job)
+            fresh = have is None
+        os.makedirs(MARKERS, mode=0o755, exist_ok=True)
+        open(os.path.join(MARKERS, slug), "w").close()
+    if active(slug):
+        job.say(f"{app['title']} runs but is not registered with Pocket Core; starting it again")
+        systemctl("stop", f"pocket-{slug}.service")
+    if forget_core(slug):
+        job.say("Its old Pocket Core registration is cleared, so it registers afresh")
+    job.say(f"Starting {app['title']}")
+    code, out = systemctl("start", f"pocket-{slug}.service")
+    if code != 0 or not active(slug):
+        if not declared(slug):
+            os.remove(os.path.join(MARKERS, slug))
+            if fresh:
+                drop_profile(slug)
+        raise RuntimeError(f"{app['title']} did not start: {out[-300:] or 'see journalctl -u pocket-' + slug}")
+    started(job, "" if declared(slug) else "; Pocket Core keeps it up to date, rebuilds leave it alone")
+
+
 def install(job):
     slug, app = job.slug, CATALOG[job.slug]
+    if NIXOS:
+        return install_nixos(job)
     if slug not in carried():
         return fetch(job)
     if chosen() is not None:
@@ -291,6 +543,8 @@ def install(job):
 
 def uninstall(job):
     slug, app = job.slug, CATALOG[job.slug]
+    if declared(slug):
+        raise PermissionError(f"{app['title']} is {NIX_NOTE}: take it out of services.pocket.apps there")
     job.say(f"Switching {app['title']} off")
     systemctl("stop", f"pocket-{slug}.service")
     try:
@@ -298,10 +552,139 @@ def uninstall(job):
     except FileNotFoundError:
         pass
     forget_core(slug)  # Core revokes it now; installing again registers afresh
+    drop_profile(slug)  # a per-app update (or Core's install on your own NixOS) goes with it
     if chosen() is not None:
         choose([a for a in chosen() if a != slug])  # and the next update leaves it out
     job.say("Stopped; it no longer starts with the box. Its data stays on the box.")
     job.result = {"version": app["version"]}
+
+
+# ---- Update: the newest release into the app's own profile, with its data copied aside first ----
+
+KEEP_BACKUPS = 2
+
+
+def data_dir(slug):
+    """/var/lib/pocket-<slug>, or where it really is (/var/lib/private/… for a dynamic user)."""
+    return os.path.realpath(os.path.join(CONFIG["data_root"], f"pocket-{slug}"))
+
+
+def tree_size(path):
+    r = subprocess.run(["du", "-sb", path], capture_output=True, text=True, timeout=600)
+    return int(r.stdout.split()[0]) if r.returncode == 0 and r.stdout else 0
+
+
+def backup_data(job):
+    """Copies the app's data folder aside (the app is stopped); None when there is none or no room."""
+    src = data_dir(job.slug)
+    if not os.path.isdir(src):
+        return None
+    root = os.path.join(CONFIG["backups"], job.slug)
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    size, st = tree_size(src), os.statvfs(root)
+    if size * 2 > st.f_bavail * st.f_frsize:
+        job.say(f"Not enough free space to copy its data ({size >> 20} MB) first; updating without a copy")
+        return None
+    dest = os.path.join(root, datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+    job.say(f"Copying its data aside ({size >> 20} MB), so a failed update can go back")
+    subprocess.run(["cp", "-a", src, dest], check=True, capture_output=True, timeout=3600)
+    return dest
+
+
+def restore_data(slug, backup):
+    dst = data_dir(slug)
+    shutil.rmtree(dst, ignore_errors=True)
+    subprocess.run(["cp", "-a", backup, dst], check=True, capture_output=True, timeout=3600)
+
+
+def prune_backups(slug):
+    root = os.path.join(CONFIG["backups"], slug)
+    for old in sorted(glob.glob(os.path.join(root, "*")))[:-KEEP_BACKUPS]:
+        shutil.rmtree(old, ignore_errors=True)
+
+
+def update(job):
+    slug, app = job.slug, CATALOG[job.slug]
+    if declared(slug):
+        raise PermissionError(f"{app['title']} is {NIX_NOTE}")
+    if not installed(slug):
+        raise FileExistsError(f"{app['title']} is not installed")
+    job.say("Looking for its newest release")
+    read_newest()
+    have = current_version(slug)
+    version, what = best(slug)
+    if not version or not newer(version, have or "0"):
+        job.say(f"{app['title']} {have} is the newest release")
+        job.result = {"port": app["port"], "version": have}
+        return
+    if not what:
+        raise RuntimeError(f"no build of {app['title']} {version} to update to")
+    p = profile(slug)
+    prev = os.path.realpath(p) if os.path.exists(p) else None
+    job.say(f"Downloading {app['title']} {version} while {have} keeps running")
+    into_profile(slug, what, job)
+    if current_version(slug) != version:
+        put_back(slug, prev)
+        raise RuntimeError(f"the download gave {profile_version(slug)}, not {version}")
+    job.say(f"Stopping {app['title']} {have}")
+    systemctl("stop", unit(slug), timeout=120)
+    try:
+        backup = backup_data(job)
+    except (OSError, subprocess.SubprocessError) as e:
+        put_back(slug, prev)
+        systemctl("start", unit(slug))
+        raise RuntimeError(f"its data could not be copied aside, so it stays at {have}: {e}")
+    job.say(f"Starting {app['title']} {version}")
+    code, out = systemctl("start", unit(slug))
+    if code == 0 and answers(app["port"], timeout=120) and active(slug):
+        prune_backups(slug)
+        job.say(f"{app['title']} {version} is running")
+        job.result = {"port": app["port"], "version": version}
+        return
+    job.say(f"{app['title']} {version} did not come up; going back to {have}")
+    systemctl("stop", unit(slug), timeout=120)
+    put_back(slug, prev)
+    if backup:
+        restore_data(slug, backup)
+        job.say("Its data is back as it was before the update")
+    systemctl("start", unit(slug))
+    raise RuntimeError(f"{app['title']} {version} did not start, so it is back at {have}: see journalctl -u {unit(slug)}")
+
+
+def put_back(slug, prev):
+    """The profile as it was: the earlier build, or none (the system's build runs)."""
+    if prev:
+        into_profile(slug, prev)
+    else:
+        drop_profile(slug)
+
+
+def settle():
+    """After a start (a reboot, a rebuild): stale profiles go, and on your own NixOS every app Core
+    installed is at least at this system's release (pinned_flake). Tries again every hour."""
+    time.sleep(10)
+    while True:
+        left = 0
+        with work_lock:
+            for slug, app in sorted(CATALOG.items()):
+                pv, sv = profile_version(slug), system_version(slug)
+                try:
+                    if pv and sv and not newer(pv, sv):
+                        print(f"{slug}: the system has {sv}, dropping its profile ({pv})", flush=True)
+                        drop_profile(slug)
+                        if active(slug):
+                            systemctl("restart", unit(slug))
+                    elif NIXOS and app.get("core") and os.path.exists(os.path.join(MARKERS, slug)) \
+                            and (pv is None or newer(app["version"], pv)) and installable(slug, "pinned"):
+                        print(f"{slug}: {pv or 'missing'} → {app['version']} (this system's release)", flush=True)
+                        into_profile(slug, installable(slug, "pinned"))
+                        systemctl("restart", unit(slug))
+                except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+                    print(f"{slug}: not settled: {e}", flush=True)
+                    left += 1
+        if not left:
+            return
+        time.sleep(3600)
 
 
 # ---- Add-ons: a service an app can have on the box or not (POST/GET /v1/addon) ----
@@ -553,8 +936,12 @@ def start(kind, body):
         raise PermissionError("Pocket Core is always on")
     if slug not in CATALOG:
         raise LookupError(f"there is no app {slug!r} on this box")
-    if kind == "restart" and not installed(slug):
+    if kind in ("restart", "update") and not installed(slug):
         raise FileExistsError(f"{CATALOG[slug]['title']} is not installed on this box")
+    if kind in ("update", "uninstall") and declared(slug):
+        raise PermissionError(f"{CATALOG[slug]['title']} is {NIX_NOTE}")
+    if kind == "install" and nix_only(slug):
+        raise PermissionError(f"{CATALOG[slug]['title']} {wired_note(slug)}")
     job = Job(kind, slug)
     with jobs_lock:
         if any(j.slug == slug and j.state == "running" for j in jobs.values()):
@@ -563,7 +950,7 @@ def start(kind, body):
 
     def run():
         try:
-            {"install": install, "uninstall": uninstall, "restart": restart}[kind](job)
+            {"install": install, "uninstall": uninstall, "restart": restart, "update": update}[kind](job)
             job.finish("done")
         except Exception as e:  # noqa: BLE001 - every failure ends the job with its reason
             job.say(str(e))
@@ -598,10 +985,12 @@ class Handler(BaseHTTPRequestHandler):
     def route(self):
         m, p = self.command, self.path.split("?")[0]
         if m == "GET" and p == "/v1/status":
-            return 200, {"owner": "pocket-box", "apps_dir": "/var/lib", "archive_dir": "",
-                         "public_url": public_url("{slug}"), "proxy": False, "source": "box",
+            return 200, {"owner": "nixos" if NIXOS else "pocket-box", "apps_dir": "/var/lib", "archive_dir": "",
+                         "public_url": public_url("{slug}"), "proxy": False, "source": "nixos" if NIXOS else "box",
                          "source_url": "", "platform": CONFIG["platform"], "installing": installing()}
         if m == "GET" and p == "/v1/catalog":
+            if "refresh=1" in self.path:
+                newest(refresh=True)
             return 200, {"apps": [release(s) for s in sorted(CATALOG, key=lambda s: CATALOG[s]["title"].lower())]}
         if m == "POST" and p == "/v1/install":
             return 202, start("install", self.body())
@@ -620,7 +1009,7 @@ class Handler(BaseHTTPRequestHandler):
             q = urllib.parse.parse_qs(self.path.partition("?")[2])
             return 200, addon_view(q.get("slug", [""])[0], q.get("addon", [""])[0])
         if m == "POST" and p == "/v1/update":
-            return 409, {"error": "Apps on a Pocket Box update with the box every night"}
+            return 202, start("update", self.body())
         if m == "GET" and p.startswith("/v1/jobs/"):
             with jobs_lock:
                 job = jobs.get(p.rsplit("/", 1)[1])
@@ -673,5 +1062,7 @@ if os.path.exists(SOCKET):
 srv = Server(SOCKET, Handler)
 os.chmod(SOCKET, 0o660)
 threading.Thread(target=prune, daemon=True).start()
+threading.Thread(target=settle, daemon=True).start()
+newest()
 print("listening on", SOCKET, "with", len(CATALOG), "apps", flush=True)
 srv.serve_forever()

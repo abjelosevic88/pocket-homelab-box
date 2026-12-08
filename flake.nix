@@ -174,6 +174,9 @@
 
       lib = {
         inherit bundles boxSystem photoChoices;
+        # slug → version of every app in this release. Pocket Core's per-app updates read it
+        # (`nix eval --json <flake>#lib.appVersions`) without building or fetching any app.
+        appVersions = lib.mapAttrs (_: app: app.version) catalog;
         boxToplevel = args: (boxSystem args).config.system.build.toplevel;
       };
 
@@ -188,6 +191,43 @@
           flakeRev = self.rev or "";
         };
         system.configurationRevision = self.rev or self.dirtyRev or null;
+      };
+
+      # Pocket on your own NixOS: Pocket Core, the apps you list (they change with your rebuilds) and
+      # an installer that lets Pocket Core install and update every other app, each in a Nix profile
+      # of its own that rebuilds leave alone. Nothing of the appliance (network, users, time zone,
+      # whole-system updates) touches your system. See docs/nixos.md.
+      nixosModules.pocket = { config, lib, pkgs, ... }: {
+        imports = [
+          ./modules/box.nix
+          ./modules/ai-sandbox.nix
+          (lib.mkAliasOptionModule [ "services" "pocket" ] [ "pocket" "box" ])
+        ];
+        config = lib.mkIf config.pocket.box.enable {
+          assertions = [{
+            assertion = pkgs.stdenv.hostPlatform.system == system;
+            message = "Pocket's NixOS module is built (and cached) for ${system} only.";
+          }];
+          pocket.box = {
+            appliance = false;
+            proxy.mode = lib.mkDefault "acme";
+            # The apps come built by this release's own nixpkgs, as CI put them in the cache, not
+            # rebuilt with yours.
+            packages = lib.mapAttrs (slug: _: self.packages.${system}.${slug}) catalog;
+            appUpdates.pinnedFlake = lib.mkDefault (if self ? rev then "github:abjelosevic88/pocket-homelab-box/${self.rev}" else "path:${self}");
+            release = {
+              version = let d = self.lastModifiedDate or "197001010000"; in
+                "${builtins.substring 0 4 d}.${builtins.substring 4 2 d}.${builtins.substring 6 2 d}.${builtins.substring 8 4 d}";
+              rev = self.shortRev or self.dirtyShortRev or "dirty";
+              flakeRev = self.rev or "";
+            };
+            updates.cache = {
+              url = lib.mkDefault "https://pocket-box.cachix.org";
+              publicKey = lib.mkDefault "pocket-box.cachix.org-1:O8P8jwbI2OVtlC75SN+sbw3yBU18W3KWIqdgfoGpLYo=";
+            };
+          };
+          nix.settings.experimental-features = [ "nix-command" "flakes" ];
+        };
       };
 
       nixosConfigurations = {
@@ -244,6 +284,9 @@
         # Pocket Photos' library driver and the Immich add-on for every answer apps.json can hold (an
         # evaluation test: nix build .#checks.x86_64-linux.photos-drivers, or nix flake check).
         photos-drivers = import ./tests/photos-drivers.nix { inherit self lib pkgs boxSystem photoChoices; };
+        # Pocket on your own NixOS: Core's installs and updates survive rebuilds (a VM test with
+        # stand-in apps: nix build -L .#checks.x86_64-linux.nixos-module).
+        nixos-module = import ./tests/nixos-module.nix { inherit self pkgs lib; };
       };
 
       apps.${system}.vm = {

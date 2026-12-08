@@ -284,7 +284,11 @@ Every app ships in the box's system, each as its own service, and runs only whil
 - **An app the box doesn't carry** (Lite, or a box set up with bundles) is downloaded first; see below.
 - **Restart** (Core's app page, the Pocket Core phone app) runs `systemctl restart pocket-<slug>` and waits for the app to answer again; it runs next to an install, never two jobs on the same app. **Logs** reads `journalctl -u pocket-<slug> -n N -o short-iso` (at most 2000 lines, 1 MB). Core's `/system` meters get `/var/lib`'s disk and each app's memory (systemd's `MemoryCurrent`) from the installer too.
 
-Apps update with the box, not one by one. Descriptions and icons come from the public app catalog when the box is online.
+Apps update with the box every night, and one by one from Core: **Update** builds the app's newest release from `stable` into a Nix profile of its own (`/nix/var/nix/profiles/pocket-apps/<slug>`), copies its data aside, starts it and goes back if it doesn't answer. The app's unit starts the newer of its profile and the system's build (`launcher` in `modules/box.nix`), and once a box update brings the same version or newer, the profile is dropped. Descriptions and icons come from the public app catalog when the box is online.
+
+### Pocket on your own NixOS
+
+`nixosModules.pocket` puts Pocket Core and the apps on an existing NixOS system without the appliance parts (no network, users, time zone or whole-system updates). The apps listed in `services.pocket.apps` belong to that configuration; Pocket Core installs, updates and removes every other app in its own Nix profile, which `nixos-rebuild` never undoes. See [docs/nixos.md](docs/nixos.md).
 
 ## Bundles and Pocket Box Lite
 
@@ -362,7 +366,7 @@ modules/box.nix       pocket.box.* options: app services, first-boot secrets, Av
 modules/proxy.nix     Caddy, local CA, landing page, mDNS names
 modules/names.nix     the public name and its Let's Encrypt certificate; modules/names.py does the work
 modules/address.py    the owner's choice: Pocket's address, own domain on Cloudflare, or own certificate
-modules/installer.py  Install and Remove for Core's app store
+modules/installer.py  Install, Update and Remove for Core's app store (box and own-NixOS modes)
 modules/screen.py     the address, QR code and console login shown on the box's screen
 modules/system.nix    NetworkManager, Tailscale, console account, the box agent
 modules/agent.py      the box agent (time zone, Wi-Fi, Tailscale, console password, disk status, updates)
@@ -374,7 +378,7 @@ hosts/box.nix         the installed system (hardware-agnostic, file systems by l
 hosts/encrypted.nix   the encrypted variant: LUKS2 root unlocked by the TPM
 hosts/installer.nix   the ISO and pocket-install
 scripts/              install-test, update-test, bump-apps, release-notes
-tests/                NixOS VM tests: Pocket AI's jail, SearXNG and Chromium (nix build .#checks.x86_64-linux.engines); photos-drivers.nix: an evaluation test of Pocket Photos' library driver for every apps.json choice
+tests/                NixOS VM tests: Pocket AI's jail, SearXNG and Chromium (nix build .#checks.x86_64-linux.engines); photos-drivers.nix: an evaluation test of Pocket Photos' library driver for every apps.json choice; nixos-module.nix: Pocket on your own NixOS (Core installs and updates survive rebuilds)
 .github/workflows/    ci.yml: build, test, release to stable, nightly app bumps; release.yml: the ISO on GitHub
 ```
 

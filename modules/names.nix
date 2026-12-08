@@ -54,8 +54,9 @@ in
   options.pocket.box.names = {
     enable = lib.mkOption {
       type = lib.types.bool;
-      default = true;
-      description = "Give the box a public name with a Let's Encrypt certificate (needs internet).";
+      default = box.appliance;
+      defaultText = lib.literalExpression "config.pocket.box.appliance";
+      description = "Give the box a public name with a Let's Encrypt certificate (needs internet). Only the appliance has it.";
     };
     server = lib.mkOption {
       type = lib.types.str;

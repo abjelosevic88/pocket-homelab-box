@@ -12,5 +12,6 @@ in
   landing = "http://${cfg.domain}${httpSuffix}";
   caDir = "/var/lib/pocket-box-ca";
   caCert = "/var/lib/pocket-box-ca/pocket-box-ca.crt";
-  caBundle = "/var/lib/pocket-box-ca/ca-bundle.crt";
+  # What the apps trust: the system's CAs plus the box's own (proxy mode "internal"), else the system's.
+  caBundle = if cfg.proxy.mode == "internal" then "/var/lib/pocket-box-ca/ca-bundle.crt" else "/etc/ssl/certs/ca-certificates.crt";
 }

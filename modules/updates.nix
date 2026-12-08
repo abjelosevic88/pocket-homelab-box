@@ -34,7 +34,9 @@ in
     };
 
     updates = {
-      enable = lib.mkOption { type = lib.types.bool; default = true; description = "Nightly updates with rollback."; };
+      # Off on your own NixOS: these switch the whole system to the box's, which would replace yours.
+      # Your apps update with your rebuilds and from Pocket Core (pocket.box.appUpdates).
+      enable = lib.mkOption { type = lib.types.bool; default = cfg.appliance; defaultText = lib.literalExpression "config.pocket.box.appliance"; description = "Nightly updates of the whole system, with rollback."; };
       flake = lib.mkOption {
         type = lib.types.str;
         default = "github:abjelosevic88/pocket-homelab-box/stable";
@@ -55,6 +57,10 @@ in
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
     {
+      assertions = [{
+        assertion = cfg.appliance || !up.enable;
+        message = "pocket.box.updates switches the whole system to the Pocket Box's; on your own NixOS leave it off (apps update from Pocket Core and with your rebuilds).";
+      }];
       environment.etc."pocket-box/release.json".text = builtins.toJSON {
         inherit (cfg.release) version rev;
         flake_rev = cfg.release.flakeRev;
@@ -65,7 +71,7 @@ in
         options = cfg.appOptions;
         photos = { inherit (cfg.photos) driver immich; };
       };
-      system.nixos.label = "pocket-box-${cfg.release.version}";
+      system.nixos.label = lib.mkIf cfg.appliance "pocket-box-${cfg.release.version}";
     }
 
     (lib.mkIf (up.cache.url != null && up.cache.publicKey != null) {

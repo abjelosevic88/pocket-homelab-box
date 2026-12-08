@@ -1,6 +1,8 @@
 # The box's front door. Caddy serves every app and service at https://<name>.<domain> with
 # certificates from its own local CA ("Pocket Box"), and the bare domain over plain http as a
-# landing page where a phone or laptop downloads that CA once. Names under .local are announced over
+# landing page where a phone or laptop downloads that CA once (pocket.box.proxy.mode "internal",
+# the box's). On your own NixOS, "acme" has Caddy get public certificates for a domain whose names
+# point at the machine, and "none" leaves the proxy to you (pocket.box.sites says what goes where). Names under .local are announced over
 # mDNS, the box resolves them itself through /etc/hosts, and the apps trust the CA through
 # SSL_CERT_FILE so they can reach each other (and Core's OIDC) by their public names.
 { config, lib, pkgs, ... }:
@@ -10,6 +12,10 @@ let
   url = import ./urls.nix cfg;
   names = lib.mapAttrsToList (name: _: url.host name) cfg.sites;
   caddyRoot = "/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt";
+  # acme: Caddy asks here before it gets a certificate, so it gets one only for these names and
+  # only once one is visited (every app has a name, most are never installed: Let's Encrypt limits
+  # how many certificates a domain gets a week).
+  askPort = 5480;
 
   # The page itself is modules/landing.html; @CORE_URL@ becomes Pocket Core's address.
   landing = pkgs.writeTextDir "index.html"
@@ -72,11 +78,68 @@ in
   options.pocket.box.sites = lib.mkOption {
     type = lib.types.attrsOf lib.types.port;
     default = { };
-    internal = true;
-    description = "Name → loopback port. Each becomes https://<name>.<domain> through Caddy.";
+    description = ''
+      Name → loopback port: each should be served as https://<name>.<domain>. With proxy mode "none"
+      point your own reverse proxy at these (read it from config.pocket.box.sites).
+    '';
   };
 
-  config = lib.mkIf cfg.enable {
+  options.pocket.box.proxy = {
+    mode = lib.mkOption {
+      type = lib.types.enum [ "internal" "acme" "none" ];
+      default = "internal";
+      description = ''
+        internal: Caddy with the box's own CA and a plain-http landing page to install it (the box).
+        acme: Caddy with public certificates (Let's Encrypt) for <slug>.<domain>; every name must
+        reach this machine on ports 80 and 443. none: no proxy; yours serves pocket.box.sites.
+      '';
+    };
+    email = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "With acme: the address Let's Encrypt writes to about the certificates.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable (lib.mkMerge [
+  (lib.mkIf (cfg.proxy.mode == "acme") {
+    services.caddy = {
+      enable = true;
+      email = cfg.proxy.email;
+      globalConfig = ''
+        http_port ${toString cfg.httpPort}
+        https_port ${toString cfg.httpsPort}
+        on_demand_tls {
+          ask http://127.0.0.1:${toString askPort}/ask
+        }
+      '';
+      virtualHosts = {
+        "${cfg.domain}".extraConfig = ''
+          tls {
+            on_demand
+          }
+          redir ${url.site "core"}{uri}
+        '';
+        "http://127.0.0.1:${toString askPort}".extraConfig = ''
+          @ours query ${lib.concatMapStringsSep " " (n: "domain=${n}") ([ cfg.domain ] ++ names)}
+          respond @ours 200
+          respond 404
+        '';
+      } // lib.mapAttrs' (name: port: lib.nameValuePair (url.host name) {
+        extraConfig = ''
+          tls {
+            on_demand
+          }
+          reverse_proxy 127.0.0.1:${toString port}
+        '';
+      }) cfg.sites;
+    };
+    networking.firewall.allowedTCPPorts = [ cfg.httpPort cfg.httpsPort ];
+    # The apps reach each other (and Core's sign-in) through Caddy here, not around the router.
+    networking.hosts."127.0.0.1" = [ cfg.domain ] ++ names;
+  })
+
+  (lib.mkIf (cfg.proxy.mode == "internal") {
     services.caddy = {
       enable = true;
       globalConfig = ''
@@ -142,9 +205,9 @@ in
     };
 
     # NixOS turns off publishing over Avahi's D-Bus API, which the announcer below uses.
-    services.avahi.settings.publish.disable-user-service-publishing = lib.mkIf (lib.hasSuffix ".local" cfg.domain) false;
+    services.avahi.settings.publish.disable-user-service-publishing = lib.mkIf (lib.hasSuffix ".local" cfg.domain && config.services.avahi.enable) false;
 
-    systemd.services.pocket-box-mdns-aliases = lib.mkIf (lib.hasSuffix ".local" cfg.domain) {
+    systemd.services.pocket-box-mdns-aliases = lib.mkIf (lib.hasSuffix ".local" cfg.domain && config.services.avahi.enable) {
       description = "Announce the Pocket Box app names over mDNS";
       after = [ "avahi-daemon.service" "network-online.target" ];
       wants = [ "network-online.target" ];
@@ -164,5 +227,6 @@ in
         RestartSec = 5;
       };
     };
-  };
+  })
+  ]);
 }

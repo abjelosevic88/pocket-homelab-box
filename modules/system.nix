@@ -31,7 +31,8 @@ let
   agent = pkgs.writers.writePython3 "pocket-box-agent" { flakeIgnore = [ "E501" ]; } (builtins.readFile ./agent.py);
 in
 {
-  config = lib.mkIf cfg.enable {
+  # Only the appliance: on your own NixOS your network, time zone and users stay yours.
+  config = lib.mkIf (cfg.enable && cfg.appliance) {
     # Ethernet by DHCP and Wi-Fi joined from the wizard.
     networking.networkmanager.enable = true;
     networking.useDHCP = lib.mkDefault false;
@@ -51,8 +52,6 @@ in
       extraGroups = [ "wheel" "networkmanager" ];
       initialHashedPassword = lib.mkDefault "!";
     };
-
-    users.groups.pocket-box-agent = { };
 
     systemd.services.pocket-box-agent = {
       description = "Pocket Box agent (system settings for Pocket Core)";
@@ -74,7 +73,6 @@ in
       wants = [ "pocket-box-agent.service" ];
       after = [ "pocket-box-agent.service" ];
       environment.BOX_AGENT = socket;
-      serviceConfig.SupplementaryGroups = [ "pocket-box-agent" ];
     };
   };
 }

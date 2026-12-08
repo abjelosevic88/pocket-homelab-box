@@ -89,6 +89,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Pocket on your own NixOS (Core's installs and updates survive rebuilds)
+        if: env.BUMP != 'true' || steps.bump.outputs.changed == 'true'
+        run: nix build --print-build-logs --no-link .#checks.x86_64-linux.nixos-module
+
       - name: Install test (encrypted with a software TPM), then a second boot
         if: env.BUMP != 'true' || steps.bump.outputs.changed == 'true'
         run: |
