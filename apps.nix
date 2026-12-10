@@ -35,9 +35,9 @@ in
     title = "Pocket AI";
     pname = "pocket-ai";
     input = "pocket-ai";
-    version = "0.152.0";
+    version = "0.157.2";
     port = 8195;
-    vendorHash = "sha256-KKTSXNDNH97I1Srx6LWp3c7jR7zdBx11IMujfZbdNiA=";
+    vendorHash = "sha256-+egyphB0F6i/Si57F8y9RshXDUicpliP1Ju8XaeajF8=";
     npmDepsHash = "sha256-Ec6TFzNOyDaPrpcaUpLi5OMusbth/qK3LLDEE+V92jw=";
     # Front-end for coding agents. Codex ships on the box; Claude Code is unfree, so add it yourself.
     # bubblewrap: everyone but the owner runs in a jail in their own folder (modules/ai-sandbox.nix).
@@ -289,7 +289,7 @@ in
     title = "Pocket Files";
     pname = "pocket-files";
     input = "pocket-files";
-    version = "0.18.2";
+    version = "0.18.3";
     port = 8187;
     vendorHash = "sha256-E4r9aO/3mQFztSq+p+wCTIGl1OUSVPZdIj3DRVSn1tk=";
     npmDepsHash = "sha256-3X9Vyi6iZSLpDVksIdv2YEZBP4hzRGW53eTY+jQdtvY=";
@@ -610,7 +610,7 @@ in
     title = "Pocket Music";
     pname = "pocket-music";
     input = "pocket-music";
-    version = "0.11.2";
+    version = "0.12.0";
     port = 8200;
     vendorHash = "sha256-g5qqGXR0H2nxHh5pmeW6EJIQJ1qeROlQLLkM+g3epHc=";
     npmDepsHash = "sha256-ZRQ75xHYUhYmBsS6/mR635qNTdXgdpDMKQiHuzOy3nU=";
@@ -664,9 +664,9 @@ in
     title = "Pocket Parcels";
     pname = "pocket-parcels";
     input = "pocket-parcels";
-    version = "0.5.12";
+    version = "0.6.0";
     port = 8233;
-    vendorHash = "sha256-iiYLRQG+RcBEyHDx/KuTO/15lbaM8VWn3DAC8kM1aO0=";
+    vendorHash = "sha256-SRIAkxcNaKJLL8aF26uiSQESswIuXvRytOSw/6McS5s=";
     npmDepsHash = "sha256-nqlnAqSvsrPUsyzIGXBtsZWodsseTR+Wyidmt+mMyxo=";
   };
 
@@ -694,9 +694,9 @@ in
     title = "Pocket Photos";
     pname = "pocket-photos";
     input = "pocket-photos";
-    version = "0.24.1";
+    version = "0.27.0";
     port = 8194;
-    vendorHash = "sha256-Yr5APLksqW6t7QWeQxC6RzSOagft1B9j7ZnYJt8TySY=";
+    vendorHash = "sha256-5Jau77YKjU4HMNgYs4x1lXhKu1mf2Txiv40LVJOz3xs=";
     npmDepsHash = "sha256-rM3J3T1WLldCd4Iqw3ZmhtErzFkIob0/CwIu1tC8uJo=";
     runtime = pkgs: [ pkgs.ffmpeg-headless ];
   };
@@ -746,7 +746,7 @@ in
     title = "Pocket Projects";
     pname = "pocket-projects";
     input = "pocket-projects";
-    version = "0.63.2";
+    version = "0.64.0";
     port = 8196;
     vendorHash = "sha256-0e6crC6vKvdRfwJaADqhhAbPICvWl8AaJf4nyDWiayk=";
     npmDepsHash = "sha256-4BkXWQ/ye82pdmw9IfumQ+jWT3CTXysxOpA6cI8hLRM=";
