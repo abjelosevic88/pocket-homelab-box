@@ -6,7 +6,7 @@
 
     # App sources, pinned in flake.lock. Each has its own entry in apps.nix.
     pocket-core = { url = "github:abjelosevic88/pocket-homelab-core/v0.67.0"; flake = false; };
-    pocket-ai = { url = "github:abjelosevic88/pocket-homelab-ai/v0.158.0"; flake = false; };
+    pocket-ai = { url = "github:abjelosevic88/pocket-homelab-ai/v0.158.1"; flake = false; };
     pocket-alerts = { url = "github:abjelosevic88/pocket-homelab-alerts/v0.5.4"; flake = false; };
     pocket-audiobooks = { url = "github:abjelosevic88/pocket-homelab-audiobooks/v1.9.2"; flake = false; };
     pocket-backups = { url = "github:abjelosevic88/pocket-homelab-backups/v0.7.1"; flake = false; };
@@ -60,7 +60,7 @@
     pocket-monitoring = { url = "github:abjelosevic88/pocket-homelab-monitoring/v0.9.2"; flake = false; };
     pocket-move = { url = "github:abjelosevic88/pocket-homelab-move/v0.1.11"; flake = false; };
     pocket-movement = { url = "github:abjelosevic88/pcket-homelab-movent/v0.6.3"; flake = false; };
-    pocket-music = { url = "github:abjelosevic88/pocket-homelab-music/v0.12.0"; flake = false; };
+    pocket-music = { url = "github:abjelosevic88/pocket-homelab-music/v0.12.2"; flake = false; };
     pocket-network = { url = "github:abjelosevic88/pocket-homelab-network/v0.2.2"; flake = false; };
     pocket-notes = { url = "github:abjelosevic88/pocket-homelab-notes/v0.20.3"; flake = false; };
     pocket-nutrition = { url = "github:abjelosevic88/pocket-homelab-nutrition/v0.4.2"; flake = false; };
@@ -68,7 +68,7 @@
     pocket-parcels = { url = "github:abjelosevic88/pocket-homelab-parcels/v0.7.0"; flake = false; };
     pocket-pets = { url = "github:abjelosevic88/pocket-homelab-pets/v0.4.2"; flake = false; };
     pocket-photolab = { url = "github:abjelosevic88/pocket-homelab-photo-lab/v0.4.1"; flake = false; };
-    pocket-photos = { url = "github:abjelosevic88/pocket-homelab-photos/v0.27.0"; flake = false; };
+    pocket-photos = { url = "github:abjelosevic88/pocket-homelab-photos/v0.28.1"; flake = false; };
     pocket-places = { url = "github:abjelosevic88/pocket-homelab-places/v0.5.0"; flake = false; };
     pocket-podcasts = { url = "github:abjelosevic88/pocket-homelab-podcasts/v0.7.2"; flake = false; };
     pocket-pr-review = { url = "github:abjelosevic88/pocket-homelab-pr-review/v0.12.1"; flake = false; };

@@ -35,7 +35,7 @@ in
     title = "Pocket AI";
     pname = "pocket-ai";
     input = "pocket-ai";
-    version = "0.158.0";
+    version = "0.158.1";
     port = 8195;
     vendorHash = "sha256-+egyphB0F6i/Si57F8y9RshXDUicpliP1Ju8XaeajF8=";
     npmDepsHash = "sha256-Ec6TFzNOyDaPrpcaUpLi5OMusbth/qK3LLDEE+V92jw=";
@@ -610,7 +610,7 @@ in
     title = "Pocket Music";
     pname = "pocket-music";
     input = "pocket-music";
-    version = "0.12.0";
+    version = "0.12.2";
     port = 8200;
     vendorHash = "sha256-g5qqGXR0H2nxHh5pmeW6EJIQJ1qeROlQLLkM+g3epHc=";
     npmDepsHash = "sha256-ZRQ75xHYUhYmBsS6/mR635qNTdXgdpDMKQiHuzOy3nU=";
@@ -694,9 +694,9 @@ in
     title = "Pocket Photos";
     pname = "pocket-photos";
     input = "pocket-photos";
-    version = "0.27.0";
+    version = "0.28.1";
     port = 8194;
-    vendorHash = "sha256-5Jau77YKjU4HMNgYs4x1lXhKu1mf2Txiv40LVJOz3xs=";
+    vendorHash = "sha256-1tbOViaGaUFjGfCmtyosSEix6AlZg2l9JkshE1qQuB4=";
     npmDepsHash = "sha256-rM3J3T1WLldCd4Iqw3ZmhtErzFkIob0/CwIu1tC8uJo=";
     runtime = pkgs: [ pkgs.ffmpeg-headless ];
   };

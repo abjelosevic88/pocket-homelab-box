@@ -19,16 +19,16 @@
     "pocket-ai": {
       "flake": false,
       "locked": {
-        "lastModified": 1796930506,
-        "narHash": "sha256-/1WvimLGSjTW4DkOdfRWjlxt+SGpf8WkgcnDXsA9BTo=",
+        "lastModified": 1797072425,
+        "narHash": "sha256-DKJ7+V7svXClb5aA/l9AID+eygJ5bFwY0e+3Re1qeRY=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-ai",
-        "rev": "2bed75f1a66b5574ae3c8331fe0ecfdadb61d449",
+        "rev": "897a23640f15ccde669742dde37c9f7e1c078e6c",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.158.0",
+        "ref": "v0.158.1",
         "repo": "pocket-homelab-ai",
         "type": "github"
       }
@@ -954,16 +954,16 @@
     "pocket-music": {
       "flake": false,
       "locked": {
-        "lastModified": 1796819531,
-        "narHash": "sha256-ozNfC6n5PpLogaLW/ubiesg0zWn40ru/LPiewCkvV24=",
+        "lastModified": 1796914994,
+        "narHash": "sha256-1Q3+OwQG633bfE/QTlp6AEcggt70lHBTb6Bmnw/oy9E=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-music",
-        "rev": "137d8d79d33b72d9b036ff41b551b0e89446e5dc",
+        "rev": "87dc60c79e904a1c6d59b622625e741d6571dea5",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.12.0",
+        "ref": "v0.12.2",
         "repo": "pocket-homelab-music",
         "type": "github"
       }
@@ -1090,16 +1090,16 @@
     "pocket-photos": {
       "flake": false,
       "locked": {
-        "lastModified": 1796871271,
-        "narHash": "sha256-0PJ+XBbBqckjcXubwUZJVA3ui01lM0FuQvWY5tpk9BA=",
+        "lastModified": 1797021149,
+        "narHash": "sha256-2aiOV0sExQ+nmmaGYl7VJSRebFJ+S91tEOAbfQluZEY=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-photos",
-        "rev": "8f55dc3357e636f28276886b16ebe8b0a46e96ab",
+        "rev": "70b5c513e835fc0c18ff79719ceaeaf4dd9197ca",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.27.0",
+        "ref": "v0.28.1",
         "repo": "pocket-homelab-photos",
         "type": "github"
       }
