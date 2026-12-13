@@ -309,7 +309,7 @@ in
     title = "Pocket Flows";
     pname = "pocket-flows";
     input = "pocket-flows";
-    version = "0.14.1";
+    version = "0.14.2";
     port = 8212;
     vendorHash = "sha256-9NwGYaVTjGQkLh7eaT9vWO0PEP4n4KI8yKl/gOBGr/M=";
     npmDepsHash = "sha256-EF7X8qk+fReog1pzFKCgFN56Ud0bDVmN8DlH0Z73gso=";

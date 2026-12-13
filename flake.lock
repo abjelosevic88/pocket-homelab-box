@@ -461,16 +461,16 @@
     "pocket-flows": {
       "flake": false,
       "locked": {
-        "lastModified": 1796913179,
-        "narHash": "sha256-grRToTVXHRjMvZTD3/R0zrW2SAfc+YbsU1rLvM48P2U=",
+        "lastModified": 1797072390,
+        "narHash": "sha256-xMAENkBe2Z5HgisICDEJBsCow14mUfw4c3qs74sAZf8=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-flows",
-        "rev": "000df5c8dc3f44fa2a0032c11a89d4b4bca9c305",
+        "rev": "5ef02e6bad0adc6e534c81b7fc143e19dd85372e",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.14.1",
+        "ref": "v0.14.2",
         "repo": "pocket-homelab-flows",
         "type": "github"
       }

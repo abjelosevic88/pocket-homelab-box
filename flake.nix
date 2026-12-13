@@ -31,7 +31,7 @@
     pocket-family = { url = "github:abjelosevic88/pocket-homelab-family/v0.2.2"; flake = false; };
     pocket-files = { url = "github:abjelosevic88/pocket-homelab-files/v0.19.0"; flake = false; };
     pocket-fitness = { url = "github:abjelosevic88/pocket-homelab-fitness/v0.2.2"; flake = false; };
-    pocket-flows = { url = "github:abjelosevic88/pocket-homelab-flows/v0.14.1"; flake = false; };
+    pocket-flows = { url = "github:abjelosevic88/pocket-homelab-flows/v0.14.2"; flake = false; };
     pocket-forms = { url = "github:abjelosevic88/pocket-homelab-forms/v0.3.2"; flake = false; };
     pocket-forum = { url = "github:abjelosevic88/pocket-homelab-forum/v0.2.3"; flake = false; };
     pocket-gamebuilder = { url = "github:abjelosevic88/pocket-homelab-game-builder/v0.2.3"; flake = false; };
