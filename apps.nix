@@ -35,7 +35,7 @@ in
     title = "Pocket AI";
     pname = "pocket-ai";
     input = "pocket-ai";
-    version = "0.158.1";
+    version = "0.158.6";
     port = 8195;
     vendorHash = "sha256-+egyphB0F6i/Si57F8y9RshXDUicpliP1Ju8XaeajF8=";
     npmDepsHash = "sha256-Ec6TFzNOyDaPrpcaUpLi5OMusbth/qK3LLDEE+V92jw=";
