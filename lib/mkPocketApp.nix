@@ -3,7 +3,7 @@
 { lib, buildGo126Module, buildNpmPackage, makeWrapper }:
 
 { pname, version, src, vendorHash, npmDepsHash, title ? pname
-, runtime ? [ ], wrap ? [ ], postInstall ? "", npmFlags ? [ ] }:
+, runtime ? [ ], wrap ? [ ], postInstall ? "", npmFlags ? [ ], webFiles ? { } }:
 
 let
   web = buildNpmPackage {
@@ -11,6 +11,12 @@ let
     inherit version npmDepsHash;
     src = "${src}/web";
     npmFlags = [ "--no-audit" "--no-fund" ] ++ npmFlags;
+    # Files the UI build would download itself (the Nix sandbox has no network), fetched by Nix
+    # and pinned by hash, copied into web/ before `npm run build`.
+    preBuild = lib.concatStrings (lib.mapAttrsToList (name: file: ''
+      cp ${file} ${lib.escapeShellArg name}
+      chmod u+w ${lib.escapeShellArg name}
+    '') webFiles);
     installPhase = ''
       runHook preInstall
       mkdir -p $out

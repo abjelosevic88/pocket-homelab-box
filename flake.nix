@@ -169,6 +169,7 @@
             wrap = (app.wrap or (_: [ ])) final;
             postInstall = app.postInstall or "";
             npmFlags = app.npmFlags or [ ];
+            webFiles = (app.webFiles or (_: { })) final;
           }) catalog;
       };
 

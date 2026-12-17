@@ -7,6 +7,8 @@
 #   wrap          pkgs -> extra makeWrapper arguments ($out is the app's own store path)
 #   postInstall   shell run after the build, in the source tree
 #   npmFlags      extra npm flags for the UI build (e.g. --legacy-peer-deps)
+#   webFiles      pkgs -> { "<name>" = <fetched file>; } put in web/ before the UI build (the
+#                 sandbox has no network, so files the build would download come from here)
 #   environment   extra variables on the box
 #   root          run as root instead of a dynamic user
 #   capabilities  ambient capabilities
@@ -376,6 +378,13 @@ in
     port = 8214;
     vendorHash = "sha256-8gMsxb5aPotsWmubO6jXjf1wsvDukhZxnCMbYkBsvwY=";
     npmDepsHash = "sha256-pcAqsLcDr3KxEQMmbxZFCjtpy6DWYp3zFmuHkFfJRIQ=";
+    # The player's soundfont; web/fetch-soundfont.mjs keeps a copy whose SHA-256 matches.
+    webFiles = pkgs: {
+      "MuseScore_General.sf3" = pkgs.fetchurl {
+        url = "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf3";
+        sha256 = "5b85b6c2c61d10b2b91cddd41efcce7b25cd31c8271d511c73afafbef20b6fa3";
+      };
+    };
   };
 
   habits = {
