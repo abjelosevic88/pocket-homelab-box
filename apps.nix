@@ -37,7 +37,7 @@ in
     title = "Pocket AI";
     pname = "pocket-ai";
     input = "pocket-ai";
-    version = "0.158.7";
+    version = "0.159.0";
     port = 8195;
     vendorHash = "sha256-+egyphB0F6i/Si57F8y9RshXDUicpliP1Ju8XaeajF8=";
     npmDepsHash = "sha256-Ec6TFzNOyDaPrpcaUpLi5OMusbth/qK3LLDEE+V92jw=";
@@ -374,7 +374,7 @@ in
     title = "Pocket Guitar";
     pname = "pocket-guitar";
     input = "pocket-guitar";
-    version = "0.8.6";
+    version = "0.9.0";
     port = 8214;
     vendorHash = "sha256-8gMsxb5aPotsWmubO6jXjf1wsvDukhZxnCMbYkBsvwY=";
     npmDepsHash = "sha256-pcAqsLcDr3KxEQMmbxZFCjtpy6DWYp3zFmuHkFfJRIQ=";
@@ -755,7 +755,7 @@ in
     title = "Pocket Projects";
     pname = "pocket-projects";
     input = "pocket-projects";
-    version = "0.66.3";
+    version = "0.73.2";
     port = 8196;
     vendorHash = "sha256-0e6crC6vKvdRfwJaADqhhAbPICvWl8AaJf4nyDWiayk=";
     npmDepsHash = "sha256-4BkXWQ/ye82pdmw9IfumQ+jWT3CTXysxOpA6cI8hLRM=";
@@ -827,7 +827,7 @@ in
     title = "Pocket Rentals";
     pname = "pocket-rentals";
     input = "pocket-rentals";
-    version = "0.3.3";
+    version = "0.4.0";
     port = 8253;
     vendorHash = "sha256-8gMsxb5aPotsWmubO6jXjf1wsvDukhZxnCMbYkBsvwY=";
     npmDepsHash = "sha256-zOJtN1I9lfQlX8+5f8iFk0EvzJlwMU495u2bTj+A390=";
