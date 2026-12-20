@@ -68,7 +68,7 @@
     pocket-parcels = { url = "github:abjelosevic88/pocket-homelab-parcels/v0.7.1"; flake = false; };
     pocket-pets = { url = "github:abjelosevic88/pocket-homelab-pets/v0.4.3"; flake = false; };
     pocket-photolab = { url = "github:abjelosevic88/pocket-homelab-photo-lab/v0.4.2"; flake = false; };
-    pocket-photos = { url = "github:abjelosevic88/pocket-homelab-photos/v0.29.1"; flake = false; };
+    pocket-photos = { url = "github:abjelosevic88/pocket-homelab-photos/v0.29.2"; flake = false; };
     pocket-places = { url = "github:abjelosevic88/pocket-homelab-places/v0.5.1"; flake = false; };
     pocket-podcasts = { url = "github:abjelosevic88/pocket-homelab-podcasts/v0.7.3"; flake = false; };
     pocket-pr-review = { url = "github:abjelosevic88/pocket-homelab-pr-review/v0.12.2"; flake = false; };

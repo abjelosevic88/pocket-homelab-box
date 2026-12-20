@@ -1090,16 +1090,16 @@
     "pocket-photos": {
       "flake": false,
       "locked": {
-        "lastModified": 1797339567,
-        "narHash": "sha256-s+fQJ4XBZu2SCPH2UVRgWov4CdhXSeJwOy93CbwLr5Y=",
+        "lastModified": 1797663712,
+        "narHash": "sha256-TlM6obMrzX7P7Eh8EsCT04nz+VGy8XlMQwVeJkEG8mU=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-photos",
-        "rev": "c2147f80c3131852fe11fc3d31d55f9815c1f178",
+        "rev": "e9f71937bce0fa4327636fd28b8464fcf6bb9924",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.29.1",
+        "ref": "v0.29.2",
         "repo": "pocket-homelab-photos",
         "type": "github"
       }

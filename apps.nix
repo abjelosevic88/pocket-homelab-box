@@ -703,7 +703,7 @@ in
     title = "Pocket Photos";
     pname = "pocket-photos";
     input = "pocket-photos";
-    version = "0.29.1";
+    version = "0.29.2";
     port = 8194;
     vendorHash = "sha256-1tbOViaGaUFjGfCmtyosSEix6AlZg2l9JkshE1qQuB4=";
     npmDepsHash = "sha256-rM3J3T1WLldCd4Iqw3ZmhtErzFkIob0/CwIu1tC8uJo=";
