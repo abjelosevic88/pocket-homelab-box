@@ -6,7 +6,7 @@
 
     # App sources, pinned in flake.lock. Each has its own entry in apps.nix.
     pocket-core = { url = "github:abjelosevic88/pocket-homelab-core/v0.67.0"; flake = false; };
-    pocket-ai = { url = "github:abjelosevic88/pocket-homelab-ai/v0.159.0"; flake = false; };
+    pocket-ai = { url = "github:abjelosevic88/pocket-homelab-ai/v0.161.2"; flake = false; };
     pocket-alerts = { url = "github:abjelosevic88/pocket-homelab-alerts/v0.5.5"; flake = false; };
     pocket-audiobooks = { url = "github:abjelosevic88/pocket-homelab-audiobooks/v1.9.3"; flake = false; };
     pocket-backups = { url = "github:abjelosevic88/pocket-homelab-backups/v0.7.2"; flake = false; };
