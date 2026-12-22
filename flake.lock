@@ -19,16 +19,16 @@
     "pocket-ai": {
       "flake": false,
       "locked": {
-        "lastModified": 1797802446,
-        "narHash": "sha256-2nmSIFGZ9qam/kofoRHZzWm3swo38p4hJI2DbFaa0JQ=",
+        "lastModified": 1797889486,
+        "narHash": "sha256-DacxxkgvdNW5JATi2BOgU/Wz4131P9R69UpKWZUZFBQ=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-ai",
-        "rev": "d85bbdbee6e35030a948779c670882b558a08454",
+        "rev": "45d28661d843f3d6c64350935c55a11d270a962f",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.161.2",
+        "ref": "v0.161.3",
         "repo": "pocket-homelab-ai",
         "type": "github"
       }
@@ -1175,16 +1175,16 @@
     "pocket-projects": {
       "flake": false,
       "locked": {
-        "lastModified": 1797597846,
-        "narHash": "sha256-L/Gse64EOlUB1z01l+Z8X4K+PlxLVDZYHxWhz4L8RMk=",
+        "lastModified": 1797888953,
+        "narHash": "sha256-tx1IDyckPWBNB6Tth5r6w55WbtxgMGOiHKqCn5PWBoY=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-projects",
-        "rev": "e944e131a194b1eebe0ee1fe9663b550bc7a57d8",
+        "rev": "8725084e16ad26b2954e2b14b550756dbec7b1c9",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.73.2",
+        "ref": "v0.76.1",
         "repo": "pocket-homelab-projects",
         "type": "github"
       }
