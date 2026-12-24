@@ -19,16 +19,16 @@
     "pocket-ai": {
       "flake": false,
       "locked": {
-        "lastModified": 1798009996,
-        "narHash": "sha256-WPMn/7WQ3SvXLMB6Td1WPJARFBJvDf34i3V530iE9YY=",
+        "lastModified": 1798065765,
+        "narHash": "sha256-gVa/jJLpN7W8JLyOufq9wQGV8FOTdH6RAqY9sjhvvHc=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-ai",
-        "rev": "c364505be71d107ed8a1cffd8ab6fc2f70f7f631",
+        "rev": "59358f019f94ba29d5e9d763d9e2d72ce4fb1978",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.161.4",
+        "ref": "v0.161.14",
         "repo": "pocket-homelab-ai",
         "type": "github"
       }
@@ -189,16 +189,16 @@
     "pocket-cameras": {
       "flake": false,
       "locked": {
-        "lastModified": 1797336562,
-        "narHash": "sha256-FDn2VKdIByR/1eWZLW3em02/VQ+v0duCY8cKbkVn6to=",
+        "lastModified": 1798032590,
+        "narHash": "sha256-AWC+H3C/679oFzcM4dKcWcNvpkLMbgLZU4XAg5jhoJk=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-cameras",
-        "rev": "0772a16d3ba8dc156550c161f0d8e9067a838ac6",
+        "rev": "ad3444642e331fd6f3e1575bf8a9fd4c6eb63351",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.5.1",
+        "ref": "v0.6.0",
         "repo": "pocket-homelab-cameras",
         "type": "github"
       }
@@ -1175,16 +1175,16 @@
     "pocket-projects": {
       "flake": false,
       "locked": {
-        "lastModified": 1797938884,
-        "narHash": "sha256-YD09d5/fBVrIRpZ5S4wvdAb/v9vpkQlIB9xPkELndpQ=",
+        "lastModified": 1798032430,
+        "narHash": "sha256-ONixTXREhy1S1XQV3eU7zY0AtaxNg7GoEh8V8Lkt76c=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-projects",
-        "rev": "3c717ef0456211b1d04c4722a0eacd1980b24e8a",
+        "rev": "29b90244c1a73f6dc85fed159e756385fa07bf0b",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.77.0",
+        "ref": "v0.79.1",
         "repo": "pocket-homelab-projects",
         "type": "github"
       }
