@@ -19,16 +19,16 @@
     "pocket-ai": {
       "flake": false,
       "locked": {
-        "lastModified": 1798191629,
-        "narHash": "sha256-w9DGCynnwz1QQOQg9NX9y+A3iMyMeLYm3io3pO/yzag=",
+        "lastModified": 1798292189,
+        "narHash": "sha256-MYBHOSt+B2nG3tRf5ZFEQIqZZ5wluAXHI7DEdLknEoI=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-ai",
-        "rev": "66d2f925cc5c04247b7a9162f7a1a837883a629b",
+        "rev": "8f80a79c77862f8709cfd7d8fc30af4590583a65",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.161.21",
+        "ref": "v0.161.23",
         "repo": "pocket-homelab-ai",
         "type": "github"
       }
