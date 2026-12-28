@@ -60,7 +60,7 @@
     pocket-monitoring = { url = "github:abjelosevic88/pocket-homelab-monitoring/v0.9.3"; flake = false; };
     pocket-move = { url = "github:abjelosevic88/pocket-homelab-move/v0.1.12"; flake = false; };
     pocket-movement = { url = "github:abjelosevic88/pcket-homelab-movent/v0.6.4"; flake = false; };
-    pocket-music = { url = "github:abjelosevic88/pocket-homelab-music/v0.12.3"; flake = false; };
+    pocket-music = { url = "github:abjelosevic88/pocket-homelab-music/v0.13.0"; flake = false; };
     pocket-network = { url = "github:abjelosevic88/pocket-homelab-network/v0.2.3"; flake = false; };
     pocket-notes = { url = "github:abjelosevic88/pocket-homelab-notes/v0.20.4"; flake = false; };
     pocket-nutrition = { url = "github:abjelosevic88/pocket-homelab-nutrition/v0.4.3"; flake = false; };

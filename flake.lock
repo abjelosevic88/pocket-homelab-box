@@ -954,16 +954,16 @@
     "pocket-music": {
       "flake": false,
       "locked": {
-        "lastModified": 1797336977,
-        "narHash": "sha256-pItT8bVbhk7jo6FY3EMV3deeqKJBQcG9mETlxxs74ww=",
+        "lastModified": 1798396890,
+        "narHash": "sha256-LqBcR48yx56ZCKcBjzkZp34MPDiMM9KiIlPAA1BN54I=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-music",
-        "rev": "e0ca368c3070733fdfc3f0d24450bb56fa467d76",
+        "rev": "8f01bd518d658f984f414277a54474fbe3021776",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.12.3",
+        "ref": "v0.13.0",
         "repo": "pocket-homelab-music",
         "type": "github"
       }

@@ -619,7 +619,7 @@ in
     title = "Pocket Music";
     pname = "pocket-music";
     input = "pocket-music";
-    version = "0.12.3";
+    version = "0.13.0";
     port = 8200;
     vendorHash = "sha256-g5qqGXR0H2nxHh5pmeW6EJIQJ1qeROlQLLkM+g3epHc=";
     npmDepsHash = "sha256-ZRQ75xHYUhYmBsS6/mR635qNTdXgdpDMKQiHuzOy3nU=";
