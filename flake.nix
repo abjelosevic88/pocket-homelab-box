@@ -147,17 +147,17 @@
     {
       # pkgs.pocket.<slug> for every app in apps.nix.
       overlays.default = final: prev: {
-        # The Go the apps are built with. Pocket Core requires Go 1.26.11 (stdlib security fixes, 0.45.0)
-        # and the pinned nixpkgs has 1.26.10, so the apps get 1.26.11 until nixpkgs catches up (then
+        # The Go the apps are built with. Pocket Core requires Go 1.26.12 (stdlib security fixes, 0.69.2)
+        # and the pinned nixpkgs may be older, so the apps get 1.26.12 until nixpkgs catches up (then
         # this falls back to nixpkgs' own Go). Only the Pocket apps use it; the rest of the system keeps
         # nixpkgs' Go and stays in the binary cache.
-        pocketGo = let want = "1.26.11"; in
+        pocketGo = let want = "1.26.12"; in
           if lib.versionOlder prev.go_1_26.version want then
             prev.go_1_26.overrideAttrs (_: {
               version = want;
               src = prev.fetchurl {
                 url = "https://go.dev/dl/go${want}.src.tar.gz";
-                hash = "sha256-1EEBsP8n7SpMda1GwXucdDWSCeLrLKfJ32y0/baOGWk=";
+                hash = "sha256-e6hJwtfQxIXHm+RGcKNpMQbmwWrbNz2NUPkvW9EAPAE=";
               };
             })
           else prev.go_1_26;
