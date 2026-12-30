@@ -451,7 +451,7 @@ in
     title = "Pocket Invoicing";
     pname = "pocket-invoicing";
     input = "pocket-invoicing";
-    version = "0.18.3";
+    version = "0.19.0";
     port = 8168;
     vendorHash = "sha256-8kXGqhnr9P++WopSZF6GcpM3uAJvop/xd12zWaK9ZIc=";
     npmDepsHash = "sha256-B6jZTFFZUl2SQQpGHEXkm0Fk4L2LlnyS1DZ56XRaU+Y=";
@@ -755,7 +755,7 @@ in
     title = "Pocket Projects";
     pname = "pocket-projects";
     input = "pocket-projects";
-    version = "0.79.1";
+    version = "0.79.2";
     port = 8196;
     vendorHash = "sha256-0e6crC6vKvdRfwJaADqhhAbPICvWl8AaJf4nyDWiayk=";
     npmDepsHash = "sha256-4BkXWQ/ye82pdmw9IfumQ+jWT3CTXysxOpA6cI8hLRM=";
@@ -1069,7 +1069,7 @@ in
     title = "Pocket Watch";
     pname = "pocket-watch";
     input = "pocket-watch";
-    version = "0.9.4";
+    version = "0.11.5";
     port = 8201;
     vendorHash = "sha256-GIzUDcOg0+X3vJcWyglqjeDmf8DcvCUi5Nfgt4+rWu0=";
     npmDepsHash = "sha256-iJULF2fqzlRKJ7Q88yR2fb9L/GH5stsYJx0GYsm/RyI=";

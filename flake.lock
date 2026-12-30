@@ -682,16 +682,16 @@
     "pocket-invoicing": {
       "flake": false,
       "locked": {
-        "lastModified": 1797336839,
-        "narHash": "sha256-KX1o+zYOrnjhaHQ9szSRUmDm3sWAAmT+kfgcI0FqO+w=",
+        "lastModified": 1798546273,
+        "narHash": "sha256-1DhVV3+l35iezWNgxakGv011vpBpEGCZpdu0q+9e7RA=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-invoicing",
-        "rev": "c7598249455ae8f6c16e0693873e79310a58e7b0",
+        "rev": "37a4c51b91a84ee65fbf2a037af38da5be66b99a",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.18.3",
+        "ref": "v0.19.0",
         "repo": "pocket-homelab-invoicing",
         "type": "github"
       }
@@ -1175,16 +1175,16 @@
     "pocket-projects": {
       "flake": false,
       "locked": {
-        "lastModified": 1798032430,
-        "narHash": "sha256-ONixTXREhy1S1XQV3eU7zY0AtaxNg7GoEh8V8Lkt76c=",
+        "lastModified": 1798467997,
+        "narHash": "sha256-R4SiqjFLKg/42rpew7viwPU6BIF3j1z72rbEBEFE5Fc=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-projects",
-        "rev": "29b90244c1a73f6dc85fed159e756385fa07bf0b",
+        "rev": "5fb4c2fa2557c35dcbd4a7007d1d8085dd013e2c",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.79.1",
+        "ref": "v0.79.2",
         "repo": "pocket-homelab-projects",
         "type": "github"
       }
@@ -1668,16 +1668,16 @@
     "pocket-watch": {
       "flake": false,
       "locked": {
-        "lastModified": 1797337468,
-        "narHash": "sha256-ebRPNeBfBuw71bWS9Nh+G1+6C+tdJrkd8+5hJJlIw34=",
+        "lastModified": 1798586088,
+        "narHash": "sha256-v12a71Vc2Fbnt/NdrsUAUM0YW8muKdKnj1DXNs+ZAMM=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-watch",
-        "rev": "ad7e14a624526de16b68037dcf5ef5a7bf1a154f",
+        "rev": "9965dc2d3ef92dfbe21aea39d5773daa42b6af50",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.9.4",
+        "ref": "v0.11.5",
         "repo": "pocket-homelab-watch",
         "type": "github"
       }
