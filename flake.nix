@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # App sources, pinned in flake.lock. Each has its own entry in apps.nix.
-    pocket-core = { url = "github:abjelosevic88/pocket-homelab-core/v0.69.2"; flake = false; };
+    pocket-core = { url = "github:abjelosevic88/pocket-homelab-core/v0.70.0"; flake = false; };
     pocket-ai = { url = "github:abjelosevic88/pocket-homelab-ai/v0.161.24"; flake = false; };
     pocket-alerts = { url = "github:abjelosevic88/pocket-homelab-alerts/v0.5.5"; flake = false; };
     pocket-audiobooks = { url = "github:abjelosevic88/pocket-homelab-audiobooks/v1.9.3"; flake = false; };
@@ -13,12 +13,12 @@
     pocket-blog = { url = "github:abjelosevic88/pocket-homelab-blog/v0.2.3"; flake = false; };
     pocket-blueprint = { url = "github:abjelosevic88/pocket-homelab-blueprint/v0.3.3"; flake = false; };
     pocket-boards = { url = "github:abjelosevic88/pocket-homelab-boards/v0.2.3"; flake = false; };
-    pocket-booking = { url = "github:abjelosevic88/pocket-homelab-booking/v0.2.3"; flake = false; };
+    pocket-booking = { url = "github:abjelosevic88/pocket-homelab-booking/v0.3.0"; flake = false; };
     pocket-bookshelf = { url = "github:abjelosevic88/pocket-homelab-bookshelf/v0.27.2"; flake = false; };
-    pocket-calendar = { url = "github:abjelosevic88/pocket-homelab-calendar/v0.11.2"; flake = false; };
+    pocket-calendar = { url = "github:abjelosevic88/pocket-homelab-calendar/v0.12.0"; flake = false; };
     pocket-cameras = { url = "github:abjelosevic88/pocket-homelab-cameras/v0.6.0"; flake = false; };
     pocket-capsule = { url = "github:abjelosevic88/pocket-homelab-capsule/v0.2.4"; flake = false; };
-    pocket-chat = { url = "github:abjelosevic88/pocket-homelab-chat/v0.3.3"; flake = false; };
+    pocket-chat = { url = "github:abjelosevic88/pocket-homelab-chat/v0.4.0"; flake = false; };
     pocket-clips = { url = "github:abjelosevic88/pocket-homelab-clips/v0.5.3"; flake = false; };
     pocket-contacts = { url = "github:abjelosevic88/pocket-homelab-contacts/v1.1.3"; flake = false; };
     pocket-crm = { url = "github:abjelosevic88/pocket-homelab-crm/v0.3.3"; flake = false; };
@@ -53,7 +53,7 @@
     pocket-learn = { url = "github:abjelosevic88/pocket-homelab-learn/v0.3.3"; flake = false; };
     pocket-library = { url = "github:abjelosevic88/pocket-homelab-library/v0.14.3"; flake = false; };
     pocket-lookout = { url = "github:abjelosevic88/pocket-homelab-lookout/v0.4.8"; flake = false; };
-    pocket-mail = { url = "github:abjelosevic88/pocket-homelab-email/v0.6.3"; flake = false; };
+    pocket-mail = { url = "github:abjelosevic88/pocket-homelab-email/v0.7.0"; flake = false; };
     pocket-map = { url = "github:abjelosevic88/pocket-homelab-map/v0.3.3"; flake = false; };
     pocket-math = { url = "github:abjelosevic88/pocket-homelab-math/v0.3.4"; flake = false; };
     pocket-money = { url = "github:abjelosevic88/pocket-homelab-money/v0.29.3"; flake = false; };
@@ -102,7 +102,7 @@
     pocket-voice = { url = "github:abjelosevic88/pocket-homelab-voice/v0.12.1"; flake = false; };
     pocket-wallet = { url = "github:abjelosevic88/pocket-homelab-wallet/v0.4.3"; flake = false; };
     pocket-wardrobe = { url = "github:abjelosevic88/pocket-homelab-wardrobe/v0.4.3"; flake = false; };
-    pocket-watch = { url = "github:abjelosevic88/pocket-homelab-watch/v0.11.10"; flake = false; };
+    pocket-watch = { url = "github:abjelosevic88/pocket-homelab-watch/v0.11.14"; flake = false; };
     pocket-wealth = { url = "github:abjelosevic88/pocket-homelab-wealth/v0.4.3"; flake = false; };
     pocket-weather = { url = "github:abjelosevic88/pocket-homelab-weather/v0.6.4"; flake = false; };
     pocket-whiteboard = { url = "github:abjelosevic88/pocket-homelab-whiteboard/v0.6.3"; flake = false; };

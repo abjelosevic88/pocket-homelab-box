@@ -27,7 +27,7 @@ in
     title = "Pocket Core";
     pname = "pocket-core";
     input = "pocket-core";
-    version = "0.69.2";
+    version = "0.70.0";
     port = 8179;
     vendorHash = "sha256-7LbEZbbcR4+QPuAEGrIvK20Mkc8sjy0ZC1eu98D/+uA=";
     npmDepsHash = "sha256-B6hwAJzFxJG6iSPCb/vrsQrF8lzORM95hK7vslmlGm0=";
@@ -119,9 +119,9 @@ in
     title = "Pocket Booking";
     pname = "pocket-booking";
     input = "pocket-booking";
-    version = "0.2.3";
+    version = "0.3.0";
     port = 8279;
-    vendorHash = "sha256-XVvSNN14YYvqErQPFvh8yS0/Y6zAmbpNnaaGsRF/KFM=";
+    vendorHash = "sha256-KbrsreQmBg0NjfqpaT+bVHgulduYQtpMlbm92YVomh0=";
     npmDepsHash = "sha256-8GxXcpHhlCNl1Y0ouwb3zI3Tw7X5ZcpwbyxJNDTQvmA=";
   };
 
@@ -139,9 +139,9 @@ in
     title = "Pocket Calendar";
     pname = "pocket-calendar";
     input = "pocket-calendar";
-    version = "0.11.2";
+    version = "0.12.0";
     port = 8190;
-    vendorHash = "sha256-uEM8bX9yb5/bwkoMoPB8naT1U6IFpnPhL0dmglNGtnQ=";
+    vendorHash = "sha256-i4VSWcGE6/MPkaj1mFYFaMo9eNqkh2Iz73jOUysDmOk=";
     npmDepsHash = "sha256-1z9sg27zun7MmuqajpA5zCRCgh++G/vjIC+cLvU4an4=";
   };
 
@@ -171,9 +171,9 @@ in
     title = "Pocket Chat";
     pname = "pocket-chat";
     input = "pocket-chat";
-    version = "0.3.3";
+    version = "0.4.0";
     port = 8247;
-    vendorHash = "sha256-M8vbNEoflS5O4KBd9jUqjRQfeNNa5okhaVO5tOpkSkU=";
+    vendorHash = "sha256-f+dP2l74FIkh+NvKANkPzm5Ot1kYh5X8dZRRj/Wqhvo=";
     npmDepsHash = "sha256-lhQVPTara24AIhlihqRp3RlYgxhsG956+gDqI7QUbx0=";
   };
 
@@ -548,9 +548,9 @@ in
     title = "Pocket Mail";
     pname = "pocket-mail";
     input = "pocket-mail";
-    version = "0.6.3";
+    version = "0.7.0";
     port = 8208;
-    vendorHash = "sha256-4dYHvfHDg0AzCxqXfq4rrY0zeWFLzBjZx+JDuyZ8B5Y=";
+    vendorHash = "sha256-zHWrpA9Ze1xrkQWFLzjrVkk4wAfW+r01PHL46KO9+lk=";
     npmDepsHash = "sha256-EF7X8qk+fReog1pzFKCgFN56Ud0bDVmN8DlH0Z73gso=";
   };
 
@@ -1069,7 +1069,7 @@ in
     title = "Pocket Watch";
     pname = "pocket-watch";
     input = "pocket-watch";
-    version = "0.11.10";
+    version = "0.11.14";
     port = 8201;
     vendorHash = "sha256-GIzUDcOg0+X3vJcWyglqjeDmf8DcvCUi5Nfgt4+rWu0=";
     npmDepsHash = "sha256-iJULF2fqzlRKJ7Q88yR2fb9L/GH5stsYJx0GYsm/RyI=";
