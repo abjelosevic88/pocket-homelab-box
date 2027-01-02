@@ -1016,10 +1016,10 @@ in
     title = "Pocket Travel";
     pname = "pocket-travel";
     input = "pocket-travel";
-    version = "0.17.0";
+    version = "0.19.0";
     port = 8174;
     vendorHash = "sha256-iiYLRQG+RcBEyHDx/KuTO/15lbaM8VWn3DAC8kM1aO0=";
-    npmDepsHash = "sha256-1DgCVRSoFk8jcO5i+NgPIs5R1wfGFKaUnKd5BbexmhI=";
+    npmDepsHash = "sha256-LNvUZR7K59sqGRrgD9T7UU3ZfWhW1Ep7STRYHtYe+Us=";
   };
 
   vault = {
@@ -1069,7 +1069,7 @@ in
     title = "Pocket Watch";
     pname = "pocket-watch";
     input = "pocket-watch";
-    version = "0.11.14";
+    version = "0.11.16";
     port = 8201;
     vendorHash = "sha256-GIzUDcOg0+X3vJcWyglqjeDmf8DcvCUi5Nfgt4+rWu0=";
     npmDepsHash = "sha256-iJULF2fqzlRKJ7Q88yR2fb9L/GH5stsYJx0GYsm/RyI=";

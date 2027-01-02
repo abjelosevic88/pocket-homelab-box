@@ -1583,16 +1583,16 @@
     "pocket-travel": {
       "flake": false,
       "locked": {
-        "lastModified": 1798654636,
-        "narHash": "sha256-ASDpXLy7r/0ofYZs68tz30OLqI/LyCZz4UBdVcfS8ro=",
+        "lastModified": 1798825218,
+        "narHash": "sha256-3BIZih7WgWCASM85sADNdoWuygPzhGtQxKZ+AhhMji4=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-travel",
-        "rev": "aa71298024319434de30c75af1d5961cbd7a67ac",
+        "rev": "e64abed4938d52c5c8876c12f4f5440e13711212",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.17.0",
+        "ref": "v0.19.0",
         "repo": "pocket-homelab-travel",
         "type": "github"
       }
@@ -1668,16 +1668,16 @@
     "pocket-watch": {
       "flake": false,
       "locked": {
-        "lastModified": 1798753747,
-        "narHash": "sha256-nLTyWYS48Yb53QEnAxi9qziO91Y5q9AkInEyy9YjhZ0=",
+        "lastModified": 1798834107,
+        "narHash": "sha256-bDIIN6yfijNczhb8zM7kc/9EqHUZd2MIxZexkfthp+k=",
         "owner": "abjelosevic88",
         "repo": "pocket-homelab-watch",
-        "rev": "8eafebab9d8ca3014366137d5e8d5105d1946e28",
+        "rev": "de90317eabf4825bb81c8f01fa87dc3b26890326",
         "type": "github"
       },
       "original": {
         "owner": "abjelosevic88",
-        "ref": "v0.11.14",
+        "ref": "v0.11.16",
         "repo": "pocket-homelab-watch",
         "type": "github"
       }
